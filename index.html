@@ -29,14 +29,6 @@
 <body>
 <h1>🍫 Meta dos Brownies</h1>
 
-<section id="config" class="card oculto">
-  <p>Primeiro uso neste aparelho: cole a chave <strong>anon / publishable</strong> do Supabase
-     (painel do projeto → Settings → API Keys). Ela fica salva só neste navegador.</p>
-  <label>Chave anon/publishable</label>
-  <input id="anonKey" autocomplete="off">
-  <button id="salvarChave">Salvar chave</button>
-</section>
-
 <section id="login" class="card oculto">
   <p>Entre com o mesmo e-mail e senha do app de contabilidade.</p>
   <label>E-mail</label>
@@ -84,30 +76,23 @@
 
 <script>
 const SUPABASE_URL = "https://krdzqceedqanhiqmlijd.supabase.co";
+// Chave publishable: pública por design, o acesso aos dados é controlado por RLS + login.
+const SUPABASE_ANON_KEY = "sb_publishable_EtYkOqzI9IAHogF4Qjcxng_Xy3SBdHW";
 const META = 18000;
 const fmt = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const $ = id => document.getElementById(id);
 let db = null;
 
 function mostrar(id) {
-  ["config", "login", "app"].forEach(s => $(s).classList.toggle("oculto", s !== id));
+  ["login", "app"].forEach(s => $(s).classList.toggle("oculto", s !== id));
 }
 
 async function iniciar() {
-  const chave = localStorage.getItem("brownies_anon_key");
-  if (!chave) { mostrar("config"); return; }
-  db = supabase.createClient(SUPABASE_URL, chave);
+  db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const { data } = await db.auth.getSession();
   if (data.session) { mostrar("app"); carregar(); }
   else mostrar("login");
 }
-
-$("salvarChave").onclick = () => {
-  const chave = $("anonKey").value.trim();
-  if (!chave) return;
-  localStorage.setItem("brownies_anon_key", chave);
-  iniciar();
-};
 
 $("entrar").onclick = async () => {
   $("erroLogin").textContent = "";
