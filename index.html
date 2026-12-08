@@ -619,6 +619,7 @@ db.auth.getSession().then(({ data }) => {
 });
 </script>
 <script>
+try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
 if ("serviceWorker" in navigator) {
   addEventListener("load", () => navigator.serviceWorker.register("service-worker.js"));
 }
