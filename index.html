@@ -367,7 +367,11 @@ function renderizar() {
   $("chips-categoria").innerHTML = nomesCats.map(c =>
     `<button type="button" class="chip-rapido" data-categoria="${c}">${c}</button>`).join("");
   document.querySelectorAll("[data-categoria]").forEach(b =>
-    b.onclick = () => { $("f-categoria").value = b.dataset.categoria; });
+    b.onclick = () => {
+      $("f-categoria").value = b.dataset.categoria;
+      document.querySelectorAll("[data-categoria]").forEach(x =>
+        x.classList.toggle("ativo", x === b));
+    });
 
   renderizarLista();
 }
@@ -429,6 +433,8 @@ $("modal-acoes").addEventListener("click", async ev => {
     $("f-data").value = v.data;
     $("f-descricao").value = v.descricao || "";
     $("f-categoria").value = v.categoria || "";
+    document.querySelectorAll("[data-categoria]").forEach(x =>
+      x.classList.toggle("ativo", x.dataset.categoria === v.categoria));
     $("f-conta").value = v.conta;
     document.querySelectorAll("[data-conta]").forEach(x =>
       x.classList.toggle("ativo", x.dataset.conta === v.conta));
