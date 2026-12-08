@@ -216,9 +216,6 @@
     <label>Valor (R$)
       <input type="text" class="campo-valor" id="f-valor" inputmode="decimal" placeholder="0,00" required>
     </label>
-    <label>Brownies vendidos (opcional)
-      <input type="number" id="f-brownies" min="0" step="1" inputmode="numeric" placeholder="0">
-    </label>
 
     <datalist id="dl-categorias"></datalist>
     <p id="form-message" class="auth-message" role="alert" hidden></p>
@@ -427,13 +424,12 @@ $("form-lancamento").onsubmit = async e => {
     descricao: $("f-descricao").value.trim(),
     categoria: $("f-categoria").value.trim(),
     conta: $("f-conta").value,
-    valor: numero($("f-valor").value),
-    brownies: $("f-brownies").value ? Number($("f-brownies").value) : null
+    valor: numero($("f-valor").value)
   });
   $("btn-salvar").disabled = false;
   if (error) { msg.textContent = "Erro ao salvar: " + error.message; msg.hidden = false; return; }
   $("modal").close();
-  $("f-descricao").value = ""; $("f-valor").value = ""; $("f-brownies").value = "";
+  $("f-descricao").value = ""; $("f-valor").value = "";
   toast("Lançamento salvo 🍫");
   carregar();
 };
