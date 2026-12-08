@@ -150,3 +150,8 @@ body[data-auth="unlocked"] .auth-overlay{display:none}
 .acao-cancelar{width:100%;margin-top:12px}
 
 .campo-valor{text-align:center;font-weight:700;font-size:18px}
+
+/* sem quadrado azul de foco/toque nos botões */
+*{-webkit-tap-highlight-color:transparent}
+button:focus{outline:none}
+button:focus-visible{outline:2px solid var(--caramel);outline-offset:2px}
