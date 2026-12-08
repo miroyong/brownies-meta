@@ -49,66 +49,97 @@
   <div id="aviso" class="aviso aviso-erro" hidden></div>
 
   <section class="cartao saldo" id="saldo-card">
-    <div class="saldo-rotulo"><span>Meta · </span><span>R$ 18.000,00</span></div>
+    <div class="saldo-rotulo"><span>Balanço · </span><span>Meta R$ 18.000,00</span></div>
     <div class="saldo-valor" id="saldo-valor">R$ 0,00</div>
     <div class="saldo-por-conta">
       <div class="saldo-item">
-        <span class="saldo-item-nome">Faltam</span>
-        <span class="saldo-item-valor" id="saldo-faltam">R$ 18.000,00</span>
+        <span class="saldo-item-nome">Digital</span>
+        <span class="saldo-item-valor" id="saldo-digital">R$ 0,00</span>
       </div>
       <div class="saldo-item">
-        <span class="saldo-item-nome">Progresso</span>
-        <span class="saldo-item-valor" id="saldo-progresso">0%</span>
+        <span class="saldo-item-nome">Físico</span>
+        <span class="saldo-item-valor" id="saldo-fisico">R$ 0,00</span>
       </div>
     </div>
     <div class="saldo-sub">
-      <span class="tag tag-entrada">▲ Vendas + doações <span id="saldo-entradas">R$ 0,00</span></span>
-      <span class="tag tag-saida">▼ Custos <span id="saldo-saidas">R$ 0,00</span></span>
+      <span class="tag tag-entrada">▲ Entradas <span id="saldo-entradas">R$ 0,00</span></span>
+      <span class="tag tag-saida">▼ Saídas <span id="saldo-saidas">R$ 0,00</span></span>
     </div>
   </section>
 
   <section class="cartao" id="dashboard-section">
     <div class="resumo-topo">
-      <h2>Progresso da meta</h2>
+      <h2>Dashboard</h2>
       <span class="resumo-comp" id="comparativo"></span>
     </div>
-    <div class="resumo-barra" aria-hidden="true">
-      <span class="resumo-fatia-e" id="barra-progresso"></span>
-      <span class="resumo-fatia-s" id="barra-restante"></span>
+    <div class="resumo-barra" id="barra-dist" aria-hidden="true">
+      <span class="resumo-fatia-e" id="barra-entrada"></span>
+      <span class="resumo-fatia-s" id="barra-saida"></span>
     </div>
     <div class="resumo-legenda" id="barra-legenda"></div>
     <div class="resumo-kpis" id="insights"></div>
   </section>
 
+  <section class="acoes">
+    <div class="filtros">
+      <select id="filtro-tipo">
+        <option value="todos">Entradas e saídas</option>
+        <option value="entrada">Só entradas</option>
+        <option value="saida">Só saídas</option>
+      </select>
+      <select id="filtro-conta">
+        <option value="">Todas as contas</option>
+        <option value="Digital">Digital</option>
+        <option value="Físico">Físico</option>
+      </select>
+      <select id="filtro-categoria"><option value="">Todas as categorias</option></select>
+      <input id="filtro-busca" type="search" placeholder="Buscar…" aria-label="Buscar lançamentos">
+    </div>
+  </section>
+
+  <section class="cartao grafico" id="grafico-section">
+    <h2>Por categoria</h2>
+    <div id="grafico"></div>
+  </section>
+
   <section class="cartao extrato">
-    <h2>Vendas <span class="contador" id="contador">0</span></h2>
+    <h2>Lançamentos <span class="contador" id="contador">0</span></h2>
     <div id="lista"></div>
   </section>
 </main>
 
-<button class="fab" id="btn-novo-fab" type="button" title="Nova venda" aria-label="Nova venda">＋</button>
+<button class="fab" id="btn-novo-fab" type="button" title="Novo lançamento" aria-label="Novo lançamento">＋</button>
 
 <dialog id="modal">
   <form id="form-lancamento" novalidate>
-    <h3>Lançar venda</h3>
+    <h3 id="modal-titulo">Novo lançamento</h3>
+
+    <div class="tipo-toggle">
+      <button type="button" class="tipo-btn" data-tipo="saida">Saída</button>
+      <button type="button" class="tipo-btn ativo" data-tipo="entrada">Entrada</button>
+    </div>
+
     <label>Data
-      <input type="date" id="f-data">
+      <input type="date" id="f-data" required>
     </label>
-    <label>Brownies vendidos
-      <input type="number" id="f-brownies" min="0" step="1" inputmode="numeric" value="24">
+    <label>Descrição
+      <input type="text" id="f-descricao" placeholder="Ex.: Venda de brownies" required>
     </label>
-    <label>Receita das vendas (R$)
-      <input type="text" class="campo-valor" id="f-receita" inputmode="decimal" placeholder="0,00">
+    <label>Categoria
+      <input type="text" id="f-categoria" list="dl-categorias" placeholder="Ex.: Brownies">
     </label>
-    <label>Doações (R$)
-      <input type="text" class="campo-valor" id="f-doacoes" inputmode="decimal" placeholder="0,00" value="20,00">
+    <div class="chips-rapido-box" id="chips-categoria"></div>
+    <label>Conta</label>
+    <input type="hidden" id="f-conta" value="Físico">
+    <div class="chips-rapido-box" id="chips-conta"></div>
+    <label>Valor (R$)
+      <input type="text" class="campo-valor" id="f-valor" inputmode="decimal" placeholder="0,00" required>
     </label>
-    <label>Custo (R$) — R$ 1 por brownie
-      <input type="text" class="campo-valor" id="f-custo" inputmode="decimal" placeholder="0,00" value="24,00">
+    <label>Brownies vendidos (opcional)
+      <input type="number" id="f-brownies" min="0" step="1" inputmode="numeric" placeholder="0">
     </label>
-    <label>Observação (opcional)
-      <input type="text" id="f-observacao">
-    </label>
+
+    <datalist id="dl-categorias"></datalist>
     <p id="form-message" class="auth-message" role="alert" hidden></p>
     <div class="modal-acoes">
       <button type="button" class="btn-secundario" id="btn-cancelar">Cancelar</button>
@@ -124,12 +155,15 @@ const SUPABASE_URL = "https://krdzqceedqanhiqmlijd.supabase.co";
 // Chave publishable: pública por design, o acesso aos dados é controlado por RLS + login.
 const SUPABASE_ANON_KEY = "sb_publishable_EtYkOqzI9IAHogF4Qjcxng_Xy3SBdHW";
 const META = 18000;
+const CONTAS = ["Digital", "Físico"];
+const CATEGORIAS_PADRAO = ["Brownies", "Doações", "Ingredientes", "Transporte", "Outro"];
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const fmt = v => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const numero = v => Number(String(v || "0").replace(/\./g, "").replace(",", ".")) || 0;
+let lancamentos = [];
+let tipoAtual = "entrada";
 
-// tema (mesmo comportamento da contabilidade)
 function aplicarTema(t) {
   document.documentElement.dataset.tema = t;
   try { localStorage.setItem("tema", t); } catch (e) {}
@@ -171,7 +205,6 @@ $("auth-form").onsubmit = async e => {
   if (error) { msg.textContent = "Não consegui entrar: " + error.message; msg.hidden = false; return; }
   mostrarApp(data.user && data.user.email);
 };
-
 $("btn-logout").onclick = async () => { await db.auth.signOut(); mostrarLogin(); };
 
 async function carregar() {
@@ -180,23 +213,95 @@ async function carregar() {
   const aviso = $("aviso");
   if (error) { aviso.textContent = "Erro ao carregar: " + error.message; aviso.hidden = false; return; }
   aviso.hidden = true;
+  lancamentos = data;
+  renderizar();
+}
 
-  let total = 0, entradas = 0, custos = 0, brownies = 0;
-  $("lista").innerHTML = data.length ? data.map(v => {
-    const lucro = Number(v.receita) + Number(v.doacoes) - Number(v.custo);
-    total += lucro; entradas += Number(v.receita) + Number(v.doacoes);
-    custos += Number(v.custo); brownies += Number(v.brownies);
+function renderizar() {
+  let entradas = 0, saidas = 0, brownies = 0;
+  const porConta = { "Digital": 0, "Físico": 0 };
+  const porCategoria = {};
+  for (const v of lancamentos) {
+    const valor = Number(v.valor);
+    const sinal = v.tipo === "entrada" ? 1 : -1;
+    if (v.tipo === "entrada") entradas += valor; else saidas += valor;
+    if (porConta[v.conta] !== undefined) porConta[v.conta] += sinal * valor;
+    const cat = v.categoria || "Sem categoria";
+    porCategoria[cat] = (porCategoria[cat] || 0) + sinal * valor;
+    brownies += Number(v.brownies || 0);
+  }
+  const total = entradas - saidas;
+  const pct = Math.min(100, Math.max(0, total / META * 100));
+
+  $("saldo-valor").textContent = fmt(total);
+  $("saldo-digital").textContent = fmt(porConta["Digital"]);
+  $("saldo-digital").className = "saldo-item-valor " + (porConta["Digital"] >= 0 ? "positivo" : "negativo");
+  $("saldo-fisico").textContent = fmt(porConta["Físico"]);
+  $("saldo-fisico").className = "saldo-item-valor " + (porConta["Físico"] >= 0 ? "positivo" : "negativo");
+  $("saldo-entradas").textContent = fmt(entradas);
+  $("saldo-saidas").textContent = fmt(saidas);
+
+  const somaBarra = entradas + saidas;
+  $("barra-entrada").style.width = (somaBarra ? entradas / somaBarra * 100 : 0) + "%";
+  $("barra-saida").style.width = (somaBarra ? saidas / somaBarra * 100 : 0) + "%";
+  $("barra-legenda").innerHTML =
+    `<span class="e">▲ ${fmt(entradas)}</span> · <span class="s">▼ ${fmt(saidas)}</span>`;
+  $("comparativo").textContent = `Meta: ${pct.toFixed(1).replace(".", ",")}%`;
+  $("insights").innerHTML =
+    `<div class="kpi"><span class="kpi-rot">Faltam pra meta</span><span class="kpi-val">${fmt(Math.max(0, META - total))}</span></div>` +
+    `<div class="kpi"><span class="kpi-rot">Progresso</span><span class="kpi-val">${pct.toFixed(1).replace(".", ",")}%</span></div>` +
+    `<div class="kpi"><span class="kpi-rot">Brownies vendidos</span><span class="kpi-val">${brownies}</span></div>` +
+    `<div class="kpi"><span class="kpi-rot">Lançamentos</span><span class="kpi-val">${lancamentos.length}</span></div>`;
+
+  // gráfico por categoria (líquido)
+  const cats = Object.entries(porCategoria).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  const maior = Math.max(1, ...cats.map(([, v]) => Math.abs(v)));
+  $("grafico").innerHTML = cats.length ? cats.map(([cat, v]) =>
+    `<div class="barra-linha"><span class="barra-rotulo">${cat}</span>
+     <span class="barra-pista"><span class="barra-preenchida" style="display:block;width:${Math.abs(v) / maior * 100}%;background:${v >= 0 ? "var(--green)" : "var(--red)"}"></span></span>
+     <span class="barra-valor">${fmt(v)}</span></div>`).join("")
+    : `<p class="vazio">Nenhum lançamento ainda.</p>`;
+
+  // filtro de categorias + datalist + chips
+  const nomesCats = [...new Set([...CATEGORIAS_PADRAO, ...Object.keys(porCategoria)])].sort();
+  const filtroCat = $("filtro-categoria");
+  const selecionada = filtroCat.value;
+  filtroCat.innerHTML = `<option value="">Todas as categorias</option>` +
+    nomesCats.map(c => `<option value="${c}">${c}</option>`).join("");
+  filtroCat.value = selecionada;
+  $("dl-categorias").innerHTML = nomesCats.map(c => `<option value="${c}">`).join("");
+  $("chips-categoria").innerHTML = nomesCats.map(c =>
+    `<button type="button" class="chip-rapido" data-categoria="${c}">${c}</button>`).join("");
+  document.querySelectorAll("[data-categoria]").forEach(b =>
+    b.onclick = () => { $("f-categoria").value = b.dataset.categoria; });
+
+  renderizarLista();
+}
+
+function renderizarLista() {
+  const tipo = $("filtro-tipo").value;
+  const conta = $("filtro-conta").value;
+  const categoria = $("filtro-categoria").value;
+  const busca = $("filtro-busca").value.trim().toLowerCase();
+  const visiveis = lancamentos.filter(v =>
+    (tipo === "todos" || v.tipo === tipo) &&
+    (!conta || v.conta === conta) &&
+    (!categoria || v.categoria === categoria) &&
+    (!busca || (v.descricao + " " + v.categoria).toLowerCase().includes(busca)));
+
+  $("contador").textContent = visiveis.length;
+  $("lista").innerHTML = visiveis.length ? visiveis.map(v => {
     const [ano, mes, dia] = v.data.split("-");
-    const det = `${v.brownies} brownies · receita ${fmt(v.receita)} · doações ${fmt(v.doacoes)} · custo ${fmt(v.custo)}` +
-      (v.observacao ? ` · ${v.observacao}` : "");
+    const det = [v.categoria, v.conta, v.brownies ? `${v.brownies} brownies` : ""]
+      .filter(Boolean).join(" · ");
     return `<div class="lanc">
       <div class="lanc-data"><span>${dia}/${mes}</span><span class="lanc-num">${ano}</span></div>
-      <div class="lanc-info"><span class="lanc-desc">Venda de brownies</span>
+      <div class="lanc-info"><span class="lanc-desc">${v.descricao || v.categoria || "Lançamento"}</span>
       <span class="lanc-det">${det}</span></div>
-      <div class="lanc-valor ${lucro >= 0 ? "entrada" : "saida"}">${fmt(lucro)}</div>
+      <div class="lanc-valor ${v.tipo}">${v.tipo === "entrada" ? "+" : "−"} ${fmt(v.valor)}</div>
       <button type="button" class="lanc-mais" data-id="${v.id}" title="Excluir" aria-label="Excluir lançamento">⋯</button>
     </div>`;
-  }).join("") : `<p class="vazio">Nenhuma venda lançada ainda.</p>`;
+  }).join("") : `<p class="vazio">Nenhum lançamento.</p>`;
 
   document.querySelectorAll(".lanc-mais").forEach(b => b.onclick = async () => {
     if (!confirm("Excluir este lançamento?")) return;
@@ -204,31 +309,32 @@ async function carregar() {
     if (error) { toast("Erro ao excluir: " + error.message); return; }
     toast("Lançamento excluído"); carregar();
   });
-
-  const pct = Math.min(100, total / META * 100);
-  $("saldo-valor").textContent = fmt(total);
-  $("saldo-faltam").textContent = fmt(Math.max(0, META - total));
-  $("saldo-progresso").textContent = pct.toFixed(1).replace(".", ",") + "%";
-  $("saldo-entradas").textContent = fmt(entradas);
-  $("saldo-saidas").textContent = fmt(custos);
-  $("barra-progresso").style.width = pct + "%";
-  $("barra-restante").style.width = (100 - pct) + "%";
-  $("barra-legenda").textContent = `${fmt(total)} de ${fmt(META)}`;
-  $("comparativo").textContent = data.length ? `${data.length} dia(s) de venda` : "";
-  $("contador").textContent = data.length;
-  $("insights").innerHTML =
-    `<div class="kpi"><span class="kpi-rot">Brownies vendidos</span><span class="kpi-val">${brownies}</span></div>` +
-    `<div class="kpi"><span class="kpi-rot">Média por dia</span><span class="kpi-val">${fmt(data.length ? total / data.length : 0)}</span></div>`;
 }
+
+["filtro-tipo", "filtro-conta", "filtro-categoria"].forEach(id => $(id).onchange = renderizarLista);
+$("filtro-busca").oninput = renderizarLista;
+
+// chips de conta
+$("chips-conta").innerHTML = CONTAS.map(c =>
+  `<button type="button" class="chip-rapido${c === "Físico" ? " ativo" : ""}" data-conta="${c}">${c}</button>`).join("");
+document.querySelectorAll("[data-conta]").forEach(b => b.onclick = () => {
+  $("f-conta").value = b.dataset.conta;
+  document.querySelectorAll("[data-conta]").forEach(x =>
+    x.classList.toggle("ativo", x === b));
+});
+
+// tipo entrada/saída
+document.querySelectorAll(".tipo-btn").forEach(b => b.onclick = () => {
+  tipoAtual = b.dataset.tipo;
+  document.querySelectorAll(".tipo-btn").forEach(x =>
+    x.classList.toggle("ativo", x === b));
+});
 
 $("btn-novo-fab").onclick = () => {
   $("f-data").value = new Date().toISOString().slice(0, 10);
   $("modal").showModal();
 };
 $("btn-cancelar").onclick = () => $("modal").close();
-$("f-brownies").oninput = () => {
-  $("f-custo").value = (Number($("f-brownies").value || 0)).toFixed(2).replace(".", ",");
-};
 
 $("form-lancamento").onsubmit = async e => {
   e.preventDefault();
@@ -236,17 +342,18 @@ $("form-lancamento").onsubmit = async e => {
   $("btn-salvar").disabled = true;
   const { error } = await db.from("vendas_brownies").insert({
     data: $("f-data").value || new Date().toISOString().slice(0, 10),
-    brownies: Number($("f-brownies").value || 0),
-    receita: numero($("f-receita").value),
-    doacoes: numero($("f-doacoes").value),
-    custo: numero($("f-custo").value),
-    observacao: $("f-observacao").value.trim() || null
+    tipo: tipoAtual,
+    descricao: $("f-descricao").value.trim(),
+    categoria: $("f-categoria").value.trim(),
+    conta: $("f-conta").value,
+    valor: numero($("f-valor").value),
+    brownies: $("f-brownies").value ? Number($("f-brownies").value) : null
   });
   $("btn-salvar").disabled = false;
-  if (error) { msg.textContent = "Erro ao lançar: " + error.message; msg.hidden = false; return; }
+  if (error) { msg.textContent = "Erro ao salvar: " + error.message; msg.hidden = false; return; }
   $("modal").close();
-  $("f-receita").value = ""; $("f-observacao").value = "";
-  toast("Venda lançada 🍫");
+  $("f-descricao").value = ""; $("f-valor").value = ""; $("f-brownies").value = "";
+  toast("Lançamento salvo 🍫");
   carregar();
 };
 
