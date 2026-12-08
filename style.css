@@ -88,13 +88,15 @@ label input{margin-top:6px;text-transform:none;letter-spacing:0;font-weight:400}
 .lanc{display:flex;align-items:center;gap:12px;padding:13px 2px;border-top:1px dashed var(--line)}
 .lanc:first-child{border-top:0}
 .lanc-info{flex:1;min-width:0}
-.lanc-desc{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lanc-det{font-size:13px;color:var(--muted)}
-.lanc-valor{font-weight:800;font-size:16px}
+.lanc-desc{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lanc-det{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lanc-valor{font-weight:800;font-size:16px;white-space:nowrap;flex-shrink:0}
 .lanc-valor.entrada{color:var(--green)}
 .lanc-valor.saida{color:var(--red)}
-.lanc-mais{border:0;background:transparent;color:var(--muted);font-size:18px;padding:6px}
-.lanc-data,.lanc-num{color:var(--muted);font-size:13px}
+.lanc-mais{border:0;background:transparent;color:var(--muted);font-size:18px;padding:6px;flex-shrink:0}
+.lanc-data{color:var(--muted);font-size:13px;white-space:nowrap;flex-shrink:0;text-align:center;line-height:1.35}
+.lanc-data span{display:block}
+.lanc-num{color:var(--muted);font-size:12px}
 .cha-dica{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 6px}
 .cha-tipo{display:flex;gap:4px;padding:5px;background:var(--card2);border:1.5px solid var(--line);border-radius:999px;margin-bottom:14px}
 .cha-tipo-btn{flex:1;border:0;background:transparent;color:var(--muted);font-weight:700;font-size:15px;padding:10px;border-radius:999px}

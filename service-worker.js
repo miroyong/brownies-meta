@@ -1,6 +1,6 @@
 // Meta dos Brownies — service worker (cache do app shell; dados sempre da rede)
-const CACHE = "brownies-meta-v4";
-const SHELL = ["./", "./index.html", "./style.css?v=7", "./favicon.svg",
+const CACHE = "brownies-meta-v5";
+const SHELL = ["./", "./index.html", "./style.css?v=8", "./favicon.svg",
   "./manifest.webmanifest"];
 
 self.addEventListener("install", e => {
