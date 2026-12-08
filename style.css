@@ -120,11 +120,11 @@ dialog::backdrop{background:rgba(43,24,12,.55);backdrop-filter:blur(3px)}
 dialog h3{font-size:24px;margin:0 0 6px}
 .tipo-toggle{display:flex;gap:4px;padding:5px;background:var(--card2);border:1.5px solid var(--line);border-radius:999px;margin:12px 0 4px}
 .tipo-btn{flex:1;border:0;background:transparent;color:var(--muted);font-weight:800;font-size:15px;padding:12px;border-radius:999px}
-.tipo-btn.ativo[data-tipo="entrada"]{background:var(--green);color:#fff}
-.tipo-btn.ativo[data-tipo="saida"]{background:var(--red);color:#fff}
+.tipo-btn.ativo[data-tipo="entrada"]{background:linear-gradient(135deg,var(--caramel),#c96f14);color:#fff;box-shadow:0 6px 16px rgba(224,138,46,.4)}
+.tipo-btn.ativo[data-tipo="saida"]{background:linear-gradient(135deg,#c0524a,#9c3a32);color:#fff;box-shadow:0 6px 16px rgba(192,82,74,.4)}
 .chips-rapido-box{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip-rapido{border:1.5px solid var(--line);background:var(--card2);color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px}
-.chip-rapido.ativo{background:var(--choco);color:var(--cream);border-color:var(--choco)}
+.chip-rapido.ativo{background:linear-gradient(135deg,var(--caramel),#c96f14);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(224,138,46,.4)}
 .modal-acoes{display:flex;gap:12px;margin-top:22px}
 .modal-acoes .btn-primario{flex:1.4;margin-top:0}
 .auth-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:radial-gradient(500px 300px at 85% 0%, rgba(245,180,90,.45), transparent 60%),linear-gradient(160deg,#6b4226,#2b180c 70%)}
@@ -148,3 +148,5 @@ body[data-auth="unlocked"] .auth-overlay{display:none}
 .acao-item{width:100%;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);border-radius:16px;padding:15px;font-size:16px;font-weight:700;text-align:left}
 .acao-perigo{color:var(--red);border-color:rgba(217,83,74,.45);background:rgba(217,83,74,.1)}
 .acao-cancelar{width:100%;margin-top:12px}
+
+.campo-valor{text-align:center;font-weight:700;font-size:18px}

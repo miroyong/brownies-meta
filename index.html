@@ -13,7 +13,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-auth="locked">
@@ -444,6 +444,20 @@ $("modal-acoes").addEventListener("click", async ev => {
 
 ["filtro-tipo", "filtro-conta", "filtro-categoria"].forEach(id => $(id).onchange = renderizarLista);
 $("filtro-busca").oninput = renderizarLista;
+
+
+// máscara de dinheiro: vírgula fixa, sempre 2 casas decimais (digita em centavos)
+function mascaraValor(el) {
+  const digitos = el.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  if (!digitos) { el.value = ""; return; }
+  const centavos = digitos.padStart(3, "0");
+  const inteiro = centavos.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  el.value = inteiro + "," + centavos.slice(-2);
+}
+document.querySelectorAll(".campo-valor").forEach(el => {
+  el.addEventListener("input", () => mascaraValor(el));
+  if (el.value) mascaraValor(el);
+});
 
 // chips de conta
 $("chips-conta").innerHTML = CONTAS.map(c =>
