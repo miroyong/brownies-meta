@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meta dos Brownies — R$ 18 mil</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 560px; margin-inline: auto; }
+  h1 { font-size: 1.4rem; }
+  .card { border: 1px solid #8884; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .total { font-size: 2rem; font-weight: 700; }
+  .bar { height: 18px; background: #8883; border-radius: 9px; overflow: hidden; margin: 10px 0; }
+  .bar > div { height: 100%; background: #b5651d; width: 0%; transition: width .4s; }
+  label { display: block; margin: 10px 0 4px; font-size: .9rem; }
+  input, button { width: 100%; padding: 10px; font-size: 1rem; border-radius: 8px; border: 1px solid #8886; }
+  button { background: #b5651d; color: #fff; border: none; margin-top: 14px; cursor: pointer; }
+  button.secundario { background: transparent; color: inherit; border: 1px solid #8886; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  td, th { padding: 6px 4px; border-bottom: 1px solid #8883; text-align: right; }
+  td:first-child, th:first-child { text-align: left; }
+  .erro { color: #c0392b; min-height: 1.2em; }
+  .oculto { display: none; }
+  .excluir { width: auto; padding: 2px 8px; margin: 0; background: transparent; color: #c0392b; border: 1px solid #c0392b66; }
+</style>
+</head>
+<body>
+<h1>🍫 Meta dos Brownies</h1>
+
+<section id="config" class="card oculto">
+  <p>Primeiro uso neste aparelho: cole a chave <strong>anon / publishable</strong> do Supabase
+     (painel do projeto → Settings → API Keys). Ela fica salva só neste navegador.</p>
+  <label>Chave anon/publishable</label>
+  <input id="anonKey" autocomplete="off">
+  <button id="salvarChave">Salvar chave</button>
+</section>
+
+<section id="login" class="card oculto">
+  <p>Entre com o mesmo e-mail e senha do app de contabilidade.</p>
+  <label>E-mail</label>
+  <input id="email" type="email" autocomplete="username">
+  <label>Senha</label>
+  <input id="senha" type="password" autocomplete="current-password">
+  <button id="entrar">Entrar</button>
+  <p class="erro" id="erroLogin"></p>
+</section>
+
+<main id="app" class="oculto">
+  <section class="card">
+    <div class="total" id="total">R$ 0,00</div>
+    <div class="bar"><div id="progresso"></div></div>
+    <div id="resumo">de R$ 18.000,00</div>
+  </section>
+
+  <section class="card">
+    <h2>Lançar venda</h2>
+    <label>Data</label>
+    <input id="data" type="date">
+    <label>Brownies vendidos</label>
+    <input id="brownies" type="number" min="0" step="1" value="24">
+    <label>Receita das vendas (R$)</label>
+    <input id="receita" type="number" min="0" step="0.01" placeholder="ex.: 180">
+    <label>Doações (R$)</label>
+    <input id="doacoes" type="number" min="0" step="0.01" value="20">
+    <label>Custo (R$) — R$ 1 por brownie</label>
+    <input id="custo" type="number" min="0" step="0.01" value="24">
+    <label>Observação (opcional)</label>
+    <input id="observacao">
+    <button id="lancar">Lançar</button>
+    <p class="erro" id="erroLancamento"></p>
+  </section>
+
+  <section class="card">
+    <h2>Histórico</h2>
+    <table>
+      <thead><tr><th>Data</th><th>Brownies</th><th>Lucro</th><th></th></tr></thead>
+      <tbody id="historico"></tbody>
+    </table>
+    <button id="sair" class="secundario">Sair</button>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://krdzqceedqanhiqmlijd.supabase.co";
+const META = 18000;
+const fmt = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const $ = id => document.getElementById(id);
+let db = null;
+
+function mostrar(id) {
+  ["config", "login", "app"].forEach(s => $(s).classList.toggle("oculto", s !== id));
+}
+
+async function iniciar() {
+  const chave = localStorage.getItem("brownies_anon_key");
+  if (!chave) { mostrar("config"); return; }
+  db = supabase.createClient(SUPABASE_URL, chave);
+  const { data } = await db.auth.getSession();
+  if (data.session) { mostrar("app"); carregar(); }
+  else mostrar("login");
+}
+
+$("salvarChave").onclick = () => {
+  const chave = $("anonKey").value.trim();
+  if (!chave) return;
+  localStorage.setItem("brownies_anon_key", chave);
+  iniciar();
+};
+
+$("entrar").onclick = async () => {
+  $("erroLogin").textContent = "";
+  const { error } = await db.auth.signInWithPassword({
+    email: $("email").value.trim(), password: $("senha").value
+  });
+  if (error) { $("erroLogin").textContent = "Não consegui entrar: " + error.message; return; }
+  mostrar("app"); carregar();
+};
+
+$("sair").onclick = async () => { await db.auth.signOut(); mostrar("login"); };
+
+$("brownies").oninput = () => { $("custo").value = $("brownies").value || 0; };
+
+async function carregar() {
+  const { data, error } = await db.from("vendas_brownies")
+    .select("*").order("data", { ascending: false }).order("created_at", { ascending: false });
+  if (error) { $("erroLancamento").textContent = "Erro ao carregar: " + error.message; return; }
+  let total = 0;
+  $("historico").innerHTML = data.map(v => {
+    const lucro = Number(v.receita) + Number(v.doacoes) - Number(v.custo);
+    total += lucro;
+    const dia = v.data.split("-").reverse().join("/");
+    return `<tr><td>${dia}</td><td>${v.brownies}</td><td>${fmt(lucro)}</td>
+      <td><button class="excluir" data-id="${v.id}">excluir</button></td></tr>`;
+  }).join("");
+  document.querySelectorAll(".excluir").forEach(b => b.onclick = async () => {
+    if (!confirm("Excluir este lançamento?")) return;
+    await db.from("vendas_brownies").delete().eq("id", b.dataset.id);
+    carregar();
+  });
+  $("total").textContent = fmt(total);
+  $("progresso").style.width = Math.min(100, total / META * 100) + "%";
+  $("resumo").textContent =
+    `${(total / META * 100).toFixed(1).replace(".", ",")}% de ${fmt(META)} · faltam ${fmt(Math.max(0, META - total))}`;
+}
+
+$("lancar").onclick = async () => {
+  $("erroLancamento").textContent = "";
+  const registro = {
+    data: $("data").value || new Date().toISOString().slice(0, 10),
+    brownies: Number($("brownies").value || 0),
+    receita: Number($("receita").value || 0),
+    doacoes: Number($("doacoes").value || 0),
+    custo: Number($("custo").value || 0),
+    observacao: $("observacao").value.trim() || null
+  };
+  const { error } = await db.from("vendas_brownies").insert(registro);
+  if (error) { $("erroLancamento").textContent = "Erro ao lançar: " + error.message; return; }
+  $("receita").value = ""; $("observacao").value = "";
+  carregar();
+};
+
+$("data").value = new Date().toISOString().slice(0, 10);
+iniciar();
+</script>
+</body>
+</html>
