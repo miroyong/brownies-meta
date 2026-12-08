@@ -13,7 +13,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-auth="locked">
@@ -572,15 +572,15 @@ $("cha-calcular").onclick = () => {
     (alimentacao > 0 ? ` · Alimentação ${fmt(alimentacao)}` : "") +
     (transporte > 0 ? ` · Transporte ${fmt(transporte)}` : "");
   let linhas = "";
-  if (nome) linhas += chaLinha("QUEM ARRECADOU", nome);
-  linhas += chaLinha("VENDIDOS", chaTipo === "brownie" ? `${vendidos} brownie(s)` : String(vendidos), detVendidos);
-  linhas += chaLinha("TOTAL DO DIA", fmt(receita), detTotal);
-  linhas += chaLinha("CUSTO DOS MATERIAIS", fmt(custo));
-  linhas += chaLinha("DÍZIMO (10% DA MARGEM)", fmt(dizimo));
-  linhas += chaLinha("ALIMENTAÇÃO", fmt(alimentacao));
-  linhas += chaLinha("TRANSPORTE", fmt(transporte));
-  linhas += chaLinha("LUCRO BRUTO", `<b class="${lucro >= 0 ? "lucro-positivo" : "lucro-negativo"}">${fmt(lucro)}</b>`, "", "tot");
-  linhas += chaLinha("LÍQUIDO (APÓS DÍZIMO)", `<b class="${liquido >= 0 ? "lucro-positivo" : "lucro-negativo"}">${fmt(liquido)}</b>`, "", "tot");
+  if (nome) linhas += chaLinha("Quem arrecadou", nome);
+  linhas += chaLinha("Vendidos", chaTipo === "brownie" ? `${vendidos} brownie(s)` : String(vendidos), detVendidos);
+  linhas += chaLinha("Total do dia", fmt(receita), detTotal);
+  linhas += chaLinha("Custo dos materiais", fmt(custo));
+  linhas += chaLinha("Dízimo (10% da margem)", fmt(dizimo));
+  linhas += chaLinha("Alimentação", fmt(alimentacao));
+  linhas += chaLinha("Transporte", fmt(transporte));
+  linhas += chaLinha("Lucro bruto", `<b class="${lucro >= 0 ? "lucro-positivo" : "lucro-negativo"}">${fmt(lucro)}</b>`, "", "tot");
+  linhas += chaLinha("Líquido (após dízimo)", `<b class="${liquido >= 0 ? "lucro-positivo" : "lucro-negativo"}">${fmt(liquido)}</b>`, "", "tot");
   $("cha-resumo").innerHTML = linhas;
   $("cha-resumo").hidden = false;
   $("cha-lancar").hidden = false;

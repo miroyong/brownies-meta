@@ -106,8 +106,14 @@ label input{margin-top:6px;text-transform:none;letter-spacing:0;font-weight:400}
 .cha-linha-nome{font-weight:700}
 .cha-linha-nome small{display:block;color:var(--muted);font-weight:400}
 .cha-linha input{text-align:center;padding:11px 6px}
-.cha-resumo{background:var(--card2);border:1.5px dashed var(--caramel);border-radius:18px;padding:16px;margin-top:16px;font-size:15px;line-height:1.9}
-.cha-resumo .linha{display:flex;justify-content:space-between;gap:12px}
+.cha-resumo{background:var(--card2);border:1.5px dashed var(--caramel);border-radius:18px;padding:6px 16px;margin-top:16px}
+.cha-resumo .linha{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.cha-resumo .linha:last-child{border-bottom:none}
+.cha-resumo .rot{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cha-resumo .rot small{display:block;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;margin-top:3px}
+.cha-resumo .val{font-size:16px;font-weight:700;white-space:nowrap}
+.cha-resumo .linha.tot .val{font-size:18px;color:var(--caramel)}
+.cha-resumo .linha.tot .rot{color:var(--text)}
 .linha-rot{color:var(--muted)}
 .linha-val{font-weight:700;text-align:right}
 .btn-primario{width:100%;border:0;border-radius:999px;padding:15px;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--caramel),#c96f14);box-shadow:0 8px 20px rgba(224,138,46,.4);margin-top:18px}
