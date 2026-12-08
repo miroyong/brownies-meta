@@ -45,7 +45,85 @@
   </div>
 </header>
 
+<nav class="visualizacao" id="viz" aria-label="Seções do app">
+  <button type="button" class="viz-btn ativo" data-viz="fin">Financeiro</button>
+  <button type="button" class="viz-btn" data-viz="cha">Arrecadação</button>
+</nav>
+
 <main>
+  <section id="chaveiros-section" class="cartao chaveiros" hidden>
+    <h2>Arrecadação do dia</h2>
+    <div class="cha-tipo" id="cha-tipo">
+      <button type="button" class="cha-tipo-btn" data-cha-tipo="chaveiros">Chaveiros</button>
+      <button type="button" class="cha-tipo-btn ativo" data-cha-tipo="brownie">Brownie</button>
+    </div>
+    <p class="cha-dica">Quantos levou, quantos voltaram e o total do dia (a alimentação e o transporte entram no total) — o app calcula venda, custo, dízimo e lança tudo.</p>
+
+    <div class="cha-produtos" id="cha-chaveiros-block" hidden>
+      <div class="cha-grade">
+        <div class="cha-grade-topo"><span>Produto</span><span>Levou</span><span>Voltou</span></div>
+        <div class="cha-linha">
+          <span class="cha-linha-nome">Chaveiro 3D<small>custo R$ 5</small></span>
+          <input type="number" id="cha-levou-3d" min="0" inputmode="numeric" placeholder="0" aria-label="Chaveiro 3D: quantos levou">
+          <input type="number" id="cha-voltou-3d" min="0" inputmode="numeric" placeholder="0" aria-label="Chaveiro 3D: quantos voltou">
+        </div>
+        <div class="cha-linha">
+          <span class="cha-linha-nome">Chaveiro 2D<small>custo R$ 2,50</small></span>
+          <input type="number" id="cha-levou-2d" min="0" inputmode="numeric" placeholder="0" aria-label="Chaveiro 2D: quantos levou">
+          <input type="number" id="cha-voltou-2d" min="0" inputmode="numeric" placeholder="0" aria-label="Chaveiro 2D: quantos voltou">
+        </div>
+        <div class="cha-linha">
+          <span class="cha-linha-nome">Abridor<small>custo R$ 1</small></span>
+          <input type="number" id="cha-levou-ab" min="0" inputmode="numeric" placeholder="0" aria-label="Abridor: quantos levou">
+          <input type="number" id="cha-voltou-ab" min="0" inputmode="numeric" placeholder="0" aria-label="Abridor: quantos voltou">
+        </div>
+      </div>
+    </div>
+
+    <div class="cha-produtos" id="cha-brownie-block">
+      <div class="cha-grade">
+        <div class="cha-grade-topo"><span>Produto</span><span>Levou</span><span>Voltou</span></div>
+        <div class="cha-linha">
+          <span class="cha-linha-nome">Brownie</span>
+          <input type="number" id="cha-b-levou" min="0" inputmode="numeric" placeholder="0" aria-label="Brownie: quantos levou">
+          <input type="number" id="cha-b-voltou" min="0" inputmode="numeric" placeholder="0" aria-label="Brownie: quantos voltou">
+        </div>
+      </div>
+      <label class="cha-custo">Custo por unidade (R$)
+        <input type="text" class="campo-valor" id="cha-b-custo" inputmode="decimal" value="1,00">
+      </label>
+    </div>
+
+    <label class="cha-data">Data do lançamento
+      <input type="date" id="cha-data">
+    </label>
+
+    <div class="cha-totais">
+      <label class="cha-valor">Nome (quem arrecadou)
+        <input type="text" id="cha-nome" placeholder="Ex.: Maria">
+      </label>
+      <label class="cha-valor">Total — Digital (Pix / Cartão) (R$)
+        <input type="text" class="campo-valor" id="cha-pix" inputmode="decimal" placeholder="0,00">
+      </label>
+      <label class="cha-valor">Total — Físico (R$)
+        <input type="text" class="campo-valor" id="cha-fisico" inputmode="decimal" placeholder="0,00">
+      </label>
+      <label class="cha-valor">Alimentação (R$)
+        <input type="text" class="campo-valor" id="cha-alimentacao" inputmode="decimal" placeholder="0,00">
+      </label>
+      <label class="cha-valor">Transporte (R$)
+        <input type="text" class="campo-valor" id="cha-transporte" inputmode="decimal" placeholder="0,00">
+      </label>
+    </div>
+
+    <button type="button" class="btn-primario" id="cha-calcular">Calcular</button>
+
+    <div id="cha-resumo" class="cha-resumo" hidden></div>
+
+    <button type="button" class="btn-primario cha-lancar" id="cha-lancar" hidden>Lançar</button>
+  </section>
+
+  <div id="financeiro">
   <div id="aviso" class="aviso aviso-erro" hidden></div>
 
   <section class="cartao saldo" id="saldo-card">
@@ -106,6 +184,7 @@
     <h2>Lançamentos <span class="contador" id="contador">0</span></h2>
     <div id="lista"></div>
   </section>
+  </div>
 </main>
 
 <button class="fab" id="btn-novo-fab" type="button" title="Novo lançamento" aria-label="Novo lançamento">＋</button>
@@ -355,6 +434,106 @@ $("form-lancamento").onsubmit = async e => {
   $("f-descricao").value = ""; $("f-valor").value = ""; $("f-brownies").value = "";
   toast("Lançamento salvo 🍫");
   carregar();
+};
+
+// ---- abas Financeiro / Arrecadação ----
+document.querySelectorAll(".viz-btn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".viz-btn").forEach(x => x.classList.toggle("ativo", x === b));
+  const cha = b.dataset.viz === "cha";
+  $("chaveiros-section").hidden = !cha;
+  $("financeiro").hidden = cha;
+  $("btn-novo-fab").hidden = cha;
+  if (cha && !$("cha-data").value) $("cha-data").value = new Date().toISOString().slice(0, 10);
+});
+
+// ---- arrecadação (1:1 contabilidade) ----
+const CHA_CUSTOS = { "3d": 5, "2d": 2.5, "ab": 1 };
+let chaTipo = "brownie";
+let chaCalculo = null;
+const chaQtd = id => Math.max(0, Number($(id).value || 0));
+const chaVal = id => numero($(id).value);
+const chaLinha = (rot, val, sub, cls) =>
+  `<div class="linha${cls ? " " + cls : ""}"><span class="linha-rot">${rot}${sub ? `<small>${sub}</small>` : ""}</span><span class="linha-val">${val}</span></div>`;
+
+document.querySelectorAll(".cha-tipo-btn").forEach(b => b.onclick = () => {
+  chaTipo = b.dataset.chaTipo;
+  document.querySelectorAll(".cha-tipo-btn").forEach(x => x.classList.toggle("ativo", x === b));
+  $("cha-chaveiros-block").hidden = chaTipo !== "chaveiros";
+  $("cha-brownie-block").hidden = chaTipo !== "brownie";
+  $("cha-resumo").hidden = true;
+  $("cha-lancar").hidden = true;
+  chaCalculo = null;
+});
+
+$("cha-calcular").onclick = () => {
+  const receitaPix = chaVal("cha-pix"), receitaFis = chaVal("cha-fisico");
+  const alimentacao = chaVal("cha-alimentacao"), transporte = chaVal("cha-transporte");
+  const receita = receitaPix + receitaFis + alimentacao + transporte;
+  const nome = $("cha-nome").value.trim();
+  let vendidos, custo, detVendidos;
+  if (chaTipo === "brownie") {
+    vendidos = Math.max(0, chaQtd("cha-b-levou") - chaQtd("cha-b-voltou"));
+    const custoUn = chaVal("cha-b-custo");
+    custo = Math.round(vendidos * custoUn * 100) / 100;
+    detVendidos = `custo ${fmt(custoUn)}/un`;
+  } else {
+    const v = {
+      "3d": Math.max(0, chaQtd("cha-levou-3d") - chaQtd("cha-voltou-3d")),
+      "2d": Math.max(0, chaQtd("cha-levou-2d") - chaQtd("cha-voltou-2d")),
+      "ab": Math.max(0, chaQtd("cha-levou-ab") - chaQtd("cha-voltou-ab"))
+    };
+    vendidos = v["3d"] + v["2d"] + v["ab"];
+    custo = v["3d"] * CHA_CUSTOS["3d"] + v["2d"] * CHA_CUSTOS["2d"] + v["ab"] * CHA_CUSTOS["ab"];
+    detVendidos = `3D ${v["3d"]} · 2D ${v["2d"]} · Abridor ${v["ab"]}`;
+  }
+  const dizimo = Math.max(0, Math.round((receita - custo) * 0.10 * 100) / 100);
+  if (receita <= 0 && custo === 0) { toast("Informe o total do dia e/ou as quantidades."); return; }
+  chaCalculo = { tipo: chaTipo, nome, vendidos, custo, receita, receitaPix, receitaFis, dizimo, alimentacao, transporte };
+  const lucro = receita - alimentacao - transporte;
+  const liquido = Math.max(0, lucro - dizimo);
+  const detTotal = `Digital ${fmt(receitaPix)} · Físico ${fmt(receitaFis)}` +
+    (alimentacao > 0 ? ` · Alimentação ${fmt(alimentacao)}` : "") +
+    (transporte > 0 ? ` · Transporte ${fmt(transporte)}` : "");
+  let linhas = "";
+  if (nome) linhas += chaLinha("QUEM ARRECADOU", nome);
+  linhas += chaLinha("VENDIDOS", chaTipo === "brownie" ? `${vendidos} brownie(s)` : String(vendidos), detVendidos);
+  linhas += chaLinha("TOTAL DO DIA", fmt(receita), detTotal);
+  linhas += chaLinha("CUSTO DOS MATERIAIS", fmt(custo));
+  linhas += chaLinha("DÍZIMO (10% DA MARGEM)", fmt(dizimo));
+  linhas += chaLinha("ALIMENTAÇÃO", fmt(alimentacao));
+  linhas += chaLinha("TRANSPORTE", fmt(transporte));
+  linhas += chaLinha("LUCRO BRUTO", `<b class="${lucro >= 0 ? "lucro-positivo" : "lucro-negativo"}">${fmt(lucro)}</b>`, "", "tot");
+  linhas += chaLinha("LÍQUIDO (APÓS DÍZIMO)", `<b class="${liquido >= 0 ? "lucro-positivo" : "lucro-negativo"}">${fmt(liquido)}</b>`, "", "tot");
+  $("cha-resumo").innerHTML = linhas;
+  $("cha-resumo").hidden = false;
+  $("cha-lancar").hidden = false;
+  $("cha-lancar").disabled = false;
+};
+
+$("cha-lancar").onclick = async () => {
+  const c = chaCalculo;
+  if (!c) return;
+  const data = $("cha-data").value || new Date().toISOString().slice(0, 10);
+  const quem = c.nome ? ` — ${c.nome}` : "";
+  const produto = c.tipo === "brownie" ? "brownie" : "chaveiros";
+  const itens = [];
+  if (c.receitaPix > 0) itens.push({ data, tipo: "entrada", descricao: `Venda de ${produto} (arrecadação${quem})`, categoria: "Vendas", conta: "Digital", valor: c.receitaPix, brownies: c.tipo === "brownie" ? c.vendidos : null });
+  if (c.receitaFis > 0) itens.push({ data, tipo: "entrada", descricao: `Venda de ${produto} (arrecadação${quem})`, categoria: "Vendas", conta: "Físico", valor: c.receitaFis, brownies: c.tipo === "brownie" && c.receitaPix <= 0 ? c.vendidos : null });
+  if (c.dizimo > 0) itens.push({ data, tipo: "saida", descricao: `Dízimo (venda de ${produto}${quem})`, categoria: "Dízimo", conta: "Digital", valor: c.dizimo, brownies: null });
+  if (!itens.length) { toast("Nada a lançar."); return; }
+  $("cha-lancar").disabled = true;
+  const { error } = await db.from("vendas_brownies").insert(itens);
+  if (error) { $("cha-lancar").disabled = false; toast("Erro ao lançar: " + error.message); return; }
+  toast(itens.length + " lançamento(s) gravados!");
+  $("cha-lancar").hidden = true;
+  $("cha-resumo").hidden = true;
+  ["cha-nome","cha-levou-3d","cha-levou-2d","cha-levou-ab","cha-voltou-3d","cha-voltou-2d","cha-voltou-ab",
+   "cha-b-levou","cha-b-voltou","cha-pix","cha-fisico","cha-alimentacao","cha-transporte"]
+    .forEach(id => { $(id).value = ""; });
+  $("cha-data").value = new Date().toISOString().slice(0, 10);
+  chaCalculo = null;
+  carregar();
+  document.querySelector('[data-viz="fin"]').click();
 };
 
 db.auth.getSession().then(({ data }) => {
