@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Brownies">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-auth="locked">
@@ -227,6 +227,18 @@
   </form>
 </dialog>
 
+<dialog id="modal-acoes" class="dialog-acoes">
+  <div class="acoes-corpo">
+    <h3 id="acoes-desc"></h3>
+    <p class="acoes-det" id="acoes-det"></p>
+    <div class="acoes-lista">
+      <button type="button" class="acao-item" data-acao="editar">Editar</button>
+      <button type="button" class="acao-item acao-perigo" data-acao="excluir">Excluir</button>
+    </div>
+    <button type="button" class="btn-secundario acao-cancelar" data-acao="cancelar">Cancelar</button>
+  </div>
+</dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -242,6 +254,8 @@ const fmt = v => Number(v).toLocaleString("pt-BR", { style: "currency", currency
 const numero = v => Number(String(v || "0").replace(/\./g, "").replace(",", ".")) || 0;
 let lancamentos = [];
 let tipoAtual = "entrada";
+let editandoId = null;
+let acoesId = null;
 
 function aplicarTema(t) {
   document.documentElement.dataset.tema = t;
@@ -378,17 +392,54 @@ function renderizarLista() {
       <div class="lanc-info"><span class="lanc-desc">${v.descricao || v.categoria || "Lançamento"}</span>
       <span class="lanc-det">${det}</span></div>
       <div class="lanc-valor ${v.tipo}">${v.tipo === "entrada" ? "+" : "−"} ${fmt(v.valor)}</div>
-      <button type="button" class="lanc-mais" data-id="${v.id}" title="Excluir" aria-label="Excluir lançamento">⋯</button>
+      <button type="button" class="lanc-mais" data-id="${v.id}" title="Ações" aria-label="Ações do lançamento">⋯</button>
     </div>`;
   }).join("") : `<p class="vazio">Nenhum lançamento.</p>`;
 
-  document.querySelectorAll(".lanc-mais").forEach(b => b.onclick = async () => {
-    if (!confirm("Excluir este lançamento?")) return;
-    const { error } = await db.from("vendas_brownies").delete().eq("id", b.dataset.id);
+  document.querySelectorAll(".lanc-mais").forEach(b => b.onclick = () => abrirAcoes(b.dataset.id));
+}
+
+
+// folha de ações da linha (Editar / Excluir / Cancelar), 1:1 contabilidade
+function abrirAcoes(id) {
+  const v = lancamentos.find(x => String(x.id) === String(id));
+  if (!v) return;
+  acoesId = v.id;
+  $("acoes-desc").textContent = v.descricao || v.categoria || "Lançamento";
+  const [ano, mes, dia] = v.data.split("-");
+  $("acoes-det").textContent =
+    `${v.tipo === "entrada" ? "+" : "−"} ${fmt(v.valor)} · ${dia}/${mes}/${ano}` +
+    (v.categoria ? ` · ${v.categoria}` : "") + ` · ${v.conta}`;
+  $("modal-acoes").showModal();
+}
+$("modal-acoes").addEventListener("click", async ev => {
+  const b = ev.target.closest ? ev.target.closest("[data-acao]") : null;
+  const alvo = b ? b.dataset.acao : (ev.target === $("modal-acoes") ? "cancelar" : "");
+  if (!alvo) return;
+  $("modal-acoes").close();
+  const v = lancamentos.find(x => String(x.id) === String(acoesId));
+  if (!v) return;
+  if (alvo === "editar") {
+    editandoId = v.id;
+    $("modal-titulo").textContent = "Editar lançamento";
+    tipoAtual = v.tipo;
+    document.querySelectorAll(".tipo-btn").forEach(x =>
+      x.classList.toggle("ativo", x.dataset.tipo === tipoAtual));
+    $("f-data").value = v.data;
+    $("f-descricao").value = v.descricao || "";
+    $("f-categoria").value = v.categoria || "";
+    $("f-conta").value = v.conta;
+    document.querySelectorAll("[data-conta]").forEach(x =>
+      x.classList.toggle("ativo", x.dataset.conta === v.conta));
+    $("f-valor").value = Number(v.valor).toFixed(2).replace(".", ",");
+    $("modal").showModal();
+  } else if (alvo === "excluir") {
+    if (!confirm(`Excluir "${v.descricao || v.categoria || "este lançamento"}"?`)) return;
+    const { error } = await db.from("vendas_brownies").delete().eq("id", v.id);
     if (error) { toast("Erro ao excluir: " + error.message); return; }
     toast("Lançamento excluído"); carregar();
-  });
-}
+  }
+});
 
 ["filtro-tipo", "filtro-conta", "filtro-categoria"].forEach(id => $(id).onchange = renderizarLista);
 $("filtro-busca").oninput = renderizarLista;
@@ -410,6 +461,8 @@ document.querySelectorAll(".tipo-btn").forEach(b => b.onclick = () => {
 });
 
 $("btn-novo-fab").onclick = () => {
+  editandoId = null;
+  $("modal-titulo").textContent = "Novo lançamento";
   $("f-data").value = new Date().toISOString().slice(0, 10);
   $("modal").showModal();
 };
@@ -419,19 +472,23 @@ $("form-lancamento").onsubmit = async e => {
   e.preventDefault();
   const msg = $("form-message"); msg.hidden = true;
   $("btn-salvar").disabled = true;
-  const { error } = await db.from("vendas_brownies").insert({
+  const dados = {
     data: $("f-data").value || new Date().toISOString().slice(0, 10),
     tipo: tipoAtual,
     descricao: $("f-descricao").value.trim(),
     categoria: $("f-categoria").value.trim(),
     conta: $("f-conta").value,
     valor: numero($("f-valor").value)
-  });
+  };
+  const { error } = editandoId
+    ? await db.from("vendas_brownies").update(dados).eq("id", editandoId)
+    : await db.from("vendas_brownies").insert(dados);
   $("btn-salvar").disabled = false;
   if (error) { msg.textContent = "Erro ao salvar: " + error.message; msg.hidden = false; return; }
   $("modal").close();
   $("f-descricao").value = ""; $("f-valor").value = "";
-  toast("Lançamento salvo 🍫");
+  toast(editandoId ? "Lançamento atualizado 🍫" : "Lançamento salvo 🍫");
+  editandoId = null;
   carregar();
 };
 

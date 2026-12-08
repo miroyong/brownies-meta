@@ -141,3 +141,10 @@ body[data-auth="unlocked"] .auth-overlay{display:none}
 .aviso{border-radius:18px;padding:14px 16px;font-weight:600}
 .aviso-erro{background:rgba(217,83,74,.14);color:var(--red);border:1.5px solid rgba(217,83,74,.4)}
 @media (max-width:420px){.saldo-valor{font-size:44px}.auth-user{display:none}}
+
+/* folha de ações (Editar / Excluir / Cancelar) */
+.acoes-det{color:var(--muted);margin:2px 0 16px;font-size:15px}
+.acoes-lista{display:flex;flex-direction:column;gap:10px}
+.acao-item{width:100%;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);border-radius:16px;padding:15px;font-size:16px;font-weight:700;text-align:left}
+.acao-perigo{color:var(--red);border-color:rgba(217,83,74,.45);background:rgba(217,83,74,.1)}
+.acao-cancelar{width:100%;margin-top:12px}
