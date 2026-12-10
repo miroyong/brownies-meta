@@ -299,3 +299,14 @@ mark.busca-destaque{background:rgba(245,180,90,.55);color:inherit;border-radius:
 .lanc.deslizando .lanc-conteudo{transition:none}
 .lanc-mais{min-width:44px;min-height:44px}
 @media (prefers-reduced-motion:reduce){.lanc-conteudo{transition:none}}
+
+/* Fase 6: modal auditoria */
+#modal-auditoria { width: min(38rem, 92vw); }
+#modal-auditoria h3 { margin: 0 0 .5rem; }
+.auditoria-lista { display:flex; flex-direction:column; gap:.5rem; max-height:55vh; overflow-y:auto; margin:.25rem 0 .5rem; }
+.auditoria-item { border:1px solid currentColor; border-radius:.5rem; padding:.5rem .65rem; }
+.auditoria-head { font-weight:600; font-size:.9rem; line-height:1.2; }
+.auditoria-meta { font-size:.75rem; opacity:.7; margin-top:.15rem; }
+.auditoria-detalhe { margin:.35rem 0 0; padding-left:1rem; font-size:.8rem; line-height:1.3; }
+.auditoria-vazio, .auditoria-erro { opacity:.75; font-size:.85rem; padding:.75rem 0; text-align:center; }
+#btn-auditoria-mais { display:block; margin:.25rem auto .5rem; }

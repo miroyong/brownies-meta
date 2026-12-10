@@ -17,7 +17,7 @@
 <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <link rel="dns-prefetch" href="https://krdzqceedqanhiqmlijd.supabase.co">
 <link rel="manifest" href="manifest.webmanifest?v=2">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-auth="locked">
@@ -193,7 +193,7 @@
   </section>
 
   <section class="cartao extrato">
-    <h2>Lançamentos <span class="contador" id="contador">0</span></h2>
+    <h2>Lançamentos <span class="contador" id="contador">0</span> <button id="btn-auditoria" class="btn-secundario" type="button" hidden>Auditoria</button></h2>
     <div id="lista"></div>
     <button type="button" id="btn-carregar-mais" class="btn-carregar-mais" hidden>Carregar mais</button>
   </section>
@@ -244,18 +244,49 @@
     <div class="acoes-lista">
       <button type="button" class="acao-item" data-acao="editar">Editar</button>
       <button type="button" class="acao-item acao-perigo" data-acao="excluir">Excluir</button>
+      <button type="button" class="acao-item" data-acao="historico" hidden>Histórico</button>
     </div>
     <button type="button" class="btn-secundario acao-cancelar" data-acao="cancelar">Cancelar</button>
   </div>
 </dialog>
 
+<dialog id="modal-auditoria" class="dialog-acoes">
+  <h3 id="auditoria-titulo">Auditoria</h3>
+  <div id="auditoria-lista" class="auditoria-lista"></div>
+  <button id="btn-auditoria-mais" class="btn-secundario" type="button" hidden>Carregar mais</button>
+  <button id="btn-auditoria-fechar" class="btn-secundario" type="button">Fechar</button>
+</dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 <script>
 try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
 if ("serviceWorker" in navigator) {
-  addEventListener("load", () => navigator.serviceWorker.register("service-worker.js"));
+  const tinhaController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!tinhaController) return;
+    try {
+      if (sessionStorage.getItem("swReloadV13") === "1") return;
+      sessionStorage.setItem("swReloadV13", "1");
+    } catch (e) {}
+    location.reload();
+  });
+  addEventListener("load", async () => {
+    try {
+      const reg = await navigator.serviceWorker.register("service-worker.js?v=13");
+      reg.update();
+      if (reg.waiting) reg.waiting.postMessage("SKIP_WAITING");
+      reg.addEventListener("updatefound", () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener("statechange", () => {
+          if (nw.state === "installed" && navigator.serviceWorker.controller)
+            nw.postMessage("SKIP_WAITING");
+        });
+      });
+    } catch (e) {}
+  });
 }
 </script>
 </body>

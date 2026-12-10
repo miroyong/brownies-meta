@@ -83,7 +83,7 @@ function aplicarPendencias(lista){
  }
  return out;
 }
-window.addEventListener('online',tentarSincronizar);
+window.addEventListener('online',()=>{tentarSincronizar();revalidarNivel();});
 tentarSincronizar();
 
 function mostrarApp(email) {
@@ -93,12 +93,14 @@ function mostrarApp(email) {
   if (email) { $("auth-user").textContent = email; $("auth-user").hidden = false; }
   filaLiberarSync();
   carregar();
+  revalidarNivel();
 }
 function mostrarLogin() {
   document.body.dataset.auth = "locked";
   $("auth-overlay").hidden = false;
   $("btn-logout").hidden = true;
   $("auth-user").hidden = true;
+  nivelAtual = "membro"; aplicarNivel();
 }
 
 $("auth-form").onsubmit = async e => {
@@ -294,6 +296,7 @@ $("modal-acoes").addEventListener("click", async ev => {
   $("modal-acoes").close();
   if (alvo === "editar") editarLancamento(acoesId);
   else if (alvo === "excluir") excluirLancamento(acoesId);
+  else if (alvo === "historico") abrirAuditoria(acoesId);
 });
 
 ["filtro-tipo", "filtro-conta", "filtro-categoria"].forEach(id => $(id).onchange = renderizarLista);
@@ -653,6 +656,109 @@ function abrirNovoLancamento(preset = {}) {
   $('modal').showModal();
 }
 ligarSwipeLancamentos();
+
+// ---- Fase 5+6: nível admin (fail-closed) + auditoria (GLM decidiu, DeepSeek gerou) ----
+let nivelAtual = "membro"; // nunca persistir
+function aplicarNivel() {
+  const admin = nivelAtual === "admin";
+  const btnAud = $("btn-auditoria"); if (btnAud) btnAud.hidden = !admin;
+  const itemHist = document.querySelector('.acoes-lista button[data-acao="historico"]');
+  if (itemHist) itemHist.hidden = !admin;
+}
+async function revalidarNivel() {
+  try {
+    const { data } = await db.auth.getSession();
+    if (!data || !data.session || !navigator.onLine) { nivelAtual = "membro"; aplicarNivel(); return; }
+    const { data: nivel, error } = await db.rpc("meu_nivel");
+    nivelAtual = (!error && nivel === "admin") ? "admin" : "membro";
+  } catch (e) { nivelAtual = "membro"; }
+  aplicarNivel();
+}
+const AUD_PAGINA = 30;
+const AUD_ACAO = { insert: "Inclusão", update: "Alteração", delete: "Exclusão" };
+let auditoriaPagina = 0, auditoriaRegId = null, auditoriaCarregando = false;
+function audFmt(v) {
+  if (v === null || v === undefined) return "—";
+  if (typeof v === "object") { try { return JSON.stringify(v); } catch (e) { return String(v); } }
+  return String(v);
+}
+function renderAuditoria(r) {
+  const item = document.createElement("div"); item.className = "auditoria-item";
+  const head = document.createElement("div"); head.className = "auditoria-head";
+  const quando = r.ts ? new Date(r.ts).toLocaleString("pt-BR") : "—";
+  const reg = r.depois || r.antes || {};
+  head.textContent = `${quando} — ${AUD_ACAO[r.acao] || r.acao || "—"}` +
+    (reg.descricao ? ` · ${reg.descricao}` : "");
+  item.appendChild(head);
+  const meta = document.createElement("div"); meta.className = "auditoria-meta";
+  meta.textContent = [r.usuario, r.via].filter(Boolean).join(" · ");
+  item.appendChild(meta);
+  const ul = document.createElement("ul"); ul.className = "auditoria-detalhe";
+  const linhas = [];
+  if (r.diff && typeof r.diff === "object" && Object.keys(r.diff).length) {
+    for (const k of Object.keys(r.diff)) {
+      const v = r.diff[k] || {};
+      linhas.push(`${k}: ${audFmt(v.antes)} → ${audFmt(v.depois)}`);
+    }
+  } else if (reg && typeof reg === "object") {
+    for (const k of ["data","tipo","descricao","categoria","conta","valor"])
+      if (k in reg) linhas.push(`${k}: ${audFmt(reg[k])}`);
+  }
+  if (!linhas.length) linhas.push("Sem detalhes.");
+  for (const t of linhas) { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); }
+  item.appendChild(ul);
+  return item;
+}
+async function carregarAuditoria(reset) {
+  if (auditoriaCarregando) return;
+  auditoriaCarregando = true;
+  const lista = $("auditoria-lista"), mais = $("btn-auditoria-mais");
+  try {
+    if (reset) auditoriaPagina = 0;
+    const from = auditoriaPagina * AUD_PAGINA;
+    let q = db.from("auditoria")
+      .select("id,ts,usuario,via,tabela,acao,reg_id,antes,depois,diff")
+      .eq("tabela", "vendas_brownies");
+    if (auditoriaRegId) q = q.eq("reg_id", auditoriaRegId);
+    const { data, error } = await q.order("ts", { ascending: false })
+      .range(from, from + AUD_PAGINA - 1);
+    if (error) throw error;
+    const rows = data || [];
+    if (reset) lista.replaceChildren();
+    if (!rows.length && auditoriaPagina === 0) {
+      const vazio = document.createElement("p");
+      vazio.className = "auditoria-vazio"; vazio.textContent = "Sem registros.";
+      lista.appendChild(vazio);
+    }
+    for (const r of rows) lista.appendChild(renderAuditoria(r));
+    auditoriaPagina += 1;
+    mais.hidden = rows.length < AUD_PAGINA;
+  } catch (e) {
+    if (auditoriaPagina === 0) {
+      lista.replaceChildren();
+      const err = document.createElement("p");
+      err.className = "auditoria-erro"; err.textContent = "Erro ao carregar auditoria.";
+      lista.appendChild(err);
+    }
+    mais.hidden = true;
+  } finally { auditoriaCarregando = false; }
+}
+async function abrirAuditoria(regId) {
+  if (nivelAtual !== "admin") return;
+  auditoriaPagina = 0;
+  auditoriaRegId = regId ? String(regId) : null;
+  $("auditoria-titulo").textContent = regId ? "Histórico do lançamento" : "Auditoria";
+  $("auditoria-lista").replaceChildren();
+  $("btn-auditoria-mais").hidden = true;
+  $("modal-auditoria").showModal();
+  await carregarAuditoria(true);
+}
+$("btn-auditoria").addEventListener("click", () => abrirAuditoria());
+$("btn-auditoria-mais").addEventListener("click", () => carregarAuditoria(false));
+$("btn-auditoria-fechar").addEventListener("click", () => $("modal-auditoria").close());
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") revalidarNivel();
+});
 
 db.auth.getSession().then(({ data }) => {
   if (data.session) mostrarApp(data.session.user && data.session.user.email);

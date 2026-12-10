@@ -1,11 +1,11 @@
-// Meta dos Brownies — service worker (v11)
+// Meta dos Brownies — service worker (v13, Fases 5+6)
 // HTML: rede primeiro, cache só como rede de segurança offline (nunca serve versão velha).
 // Assets versionados (?v=N): cache primeiro com revalidação em segundo plano.
 // SDK do Supabase: pré-cacheado para o app abrir offline; API do Supabase: nunca cacheada.
-const VERSAO = "v12";
+const VERSAO = "v13";
 const CACHE = `brownies-meta-${VERSAO}`;
 const SDK_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-const SHELL = ["./", "./index.html", "./style.css?v=14", "./app.js?v=12",
+const SHELL = ["./", "./index.html", "./style.css?v=15", "./app.js?v=13",
   "./favicon.svg", "./manifest.webmanifest"];
 const TIMEOUT_REDE = 4000;
 const ehHtml = req =>
