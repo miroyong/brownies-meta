@@ -13,7 +13,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest?v=2">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-auth="locked">
@@ -188,6 +188,7 @@
   <section class="cartao extrato">
     <h2>Lançamentos <span class="contador" id="contador">0</span></h2>
     <div id="lista"></div>
+    <button type="button" id="btn-carregar-mais" class="btn-carregar-mais" hidden>Carregar mais</button>
   </section>
   </div>
 </main>
@@ -446,34 +447,45 @@ function renderizar() {
   renderizarLista();
 }
 
-function renderizarLista() {
-  const tipo = $("filtro-tipo").value;
-  const conta = $("filtro-conta").value;
-  const categoria = $("filtro-categoria").value;
-  const busca = $("filtro-busca").value.trim().toLowerCase();
-  const visiveis = lancamentos.filter(v =>
+// paginação + busca + filtros (GLM decidiu, DeepSeek gerou)
+const TAMANHO_PAGINA = 20;
+let paginaAtual = 1, assinaturaLista = "";
+const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function filtrarLancamentos() {
+  const tipo = $("filtro-tipo").value, conta = $("filtro-conta").value;
+  const categoria = $("filtro-categoria").value, busca = norm($("filtro-busca").value);
+  return lancamentos.filter(v =>
     (tipo === "todos" || v.tipo === tipo) &&
     (!conta || v.conta === conta) &&
     (!categoria || v.categoria === categoria) &&
-    (!busca || (v.descricao + " " + v.categoria).toLowerCase().includes(busca)));
-
-  $("contador").textContent = visiveis.length;
-  $("lista").innerHTML = visiveis.length ? visiveis.map(v => {
-    const [ano, mes, dia] = v.data.split("-");
-    const det = [v.categoria, v.conta, v.brownies ? `${v.brownies} brownies` : "", v._pendente ? "pendente" : ""]
-      .filter(Boolean).join(" · ");
-    return `<div class="lanc">
-      <div class="lanc-data"><span>${dia}/${mes}</span><span class="lanc-num">${ano}</span></div>
-      <div class="lanc-info"><span class="lanc-desc">${v.descricao || v.categoria || "Lançamento"}</span>
-      <span class="lanc-det">${det}</span></div>
-      <div class="lanc-valor ${v.tipo}">${v.tipo === "entrada" ? "+" : "−"} ${fmt(v.valor)}</div>
-      <button type="button" class="lanc-mais" data-id="${v.id}" title="Ações" aria-label="Ações do lançamento">⋯</button>
-    </div>`;
-  }).join("") : `<p class="vazio">Nenhum lançamento.</p>`;
-
-  document.querySelectorAll(".lanc-mais").forEach(b => b.onclick = () => abrirAcoes(b.dataset.id));
+    (!busca || norm((v.descricao || "") + " " + (v.categoria || "")).includes(busca)));
 }
-
+function itemHTML(v) {
+  const [ano, mes, dia] = String(v.data).split("-");
+  const det = [v.categoria, v.conta, v.brownies ? v.brownies + " brownies" : "", v._pendente ? "pendente" : ""]
+    .filter(Boolean).map(esc).join(" · ");
+  return `<div class="lanc">
+    <div class="lanc-data"><span>${dia}/${mes}</span><span class="lanc-num">${ano}</span></div>
+    <div class="lanc-info"><span class="lanc-desc">${esc(v.descricao || v.categoria || "Lançamento")}</span>
+    <span class="lanc-det">${det}</span></div>
+    <div class="lanc-valor ${v.tipo}">${v.tipo === "entrada" ? "+" : "−"} ${fmt(v.valor)}</div>
+    <button type="button" class="lanc-mais" data-id="${esc(v.id)}" title="Ações" aria-label="Ações do lançamento">⋯</button>
+  </div>`;
+}
+function renderizarLista() {
+  const assinatura = [$("filtro-tipo").value, $("filtro-conta").value,
+    $("filtro-categoria").value, $("filtro-busca").value, lancamentos.length].join("|");
+  if (assinatura !== assinaturaLista) { assinaturaLista = assinatura; paginaAtual = 1; }
+  const filtrados = filtrarLancamentos();
+  const exibidos = filtrados.slice(0, paginaAtual * TAMANHO_PAGINA);
+  $("contador").textContent = exibidos.length + " de " + filtrados.length;
+  $("lista").innerHTML = exibidos.length ? exibidos.map(itemHTML).join("")
+    : `<p class="vazio">Nenhum lançamento.</p>`;
+  document.querySelectorAll(".lanc-mais").forEach(b => b.onclick = () => abrirAcoes(b.dataset.id));
+  $("btn-carregar-mais").hidden = exibidos.length >= filtrados.length;
+}
+$("btn-carregar-mais").onclick = () => { paginaAtual++; renderizarLista(); };
 
 // folha de ações da linha (Editar / Excluir / Cancelar), 1:1 contabilidade
 function abrirAcoes(id) {
@@ -519,7 +531,8 @@ $("modal-acoes").addEventListener("click", async ev => {
 });
 
 ["filtro-tipo", "filtro-conta", "filtro-categoria"].forEach(id => $(id).onchange = renderizarLista);
-$("filtro-busca").oninput = renderizarLista;
+let debounceBusca;
+$("filtro-busca").oninput = () => { clearTimeout(debounceBusca); debounceBusca = setTimeout(renderizarLista, 300); };
 
 
 // máscara de dinheiro: vírgula fixa, sempre 2 casas decimais (digita em centavos)

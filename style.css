@@ -115,7 +115,7 @@ label input{margin-top:6px;text-transform:none;letter-spacing:0;font-weight:400}
 .cha-resumo .rot small{display:block;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;margin-top:3px}
 .cha-resumo .val{font-size:16px;font-weight:700;white-space:nowrap}
 .cha-resumo .linha.tot .val{font-size:18px;color:var(--caramel)}
-.cha-resumo .linha.tot .rot{color:var(--text)}
+.cha-resumo .linha.tot .rot{color:var(--ink)}
 .linha-rot{color:var(--muted)}
 .linha-val{font-weight:700;text-align:right}
 .btn-primario{width:100%;border:0;border-radius:999px;padding:15px;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--caramel),#c96f14);box-shadow:0 8px 20px rgba(224,138,46,.4);margin-top:18px}
@@ -167,3 +167,4 @@ button:focus-visible{outline:2px solid var(--caramel);outline-offset:2px}
 /* badge da fila offline */
 .fila-status { font-size: .78rem; font-weight: 700; padding: .3rem .6rem; border-radius: 999px;
   background: var(--caramel, #c98a4b); color: #2a1608; white-space: nowrap; cursor: pointer; }
+.btn-carregar-mais{display:block;width:100%;min-height:48px;margin-top:12px;border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
