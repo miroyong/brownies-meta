@@ -163,3 +163,7 @@ body[data-auth="unlocked"] .auth-overlay{display:none}
 *{-webkit-tap-highlight-color:transparent}
 button:focus{outline:none}
 button:focus-visible{outline:2px solid var(--caramel);outline-offset:2px}
+
+/* badge da fila offline */
+.fila-status { font-size: .78rem; font-weight: 700; padding: .3rem .6rem; border-radius: 999px;
+  background: var(--caramel, #c98a4b); color: #2a1608; white-space: nowrap; cursor: pointer; }

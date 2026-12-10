@@ -13,7 +13,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest?v=2">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-auth="locked">
@@ -43,6 +43,7 @@
   <div class="topo-linha">
     <img src="favicon.svg" alt="" width="38" height="38">
     <h1>Meta dos Brownies</h1>
+    <span id="fila-status" class="fila-status" hidden></span>
     <span id="auth-user" class="auth-user" hidden></span>
     <button id="btn-logout" class="btn-sair" type="button" hidden>Sair</button>
     <button id="btn-tema" class="btn-tema" type="button" title="Alternar tema" aria-label="Alternar tema"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a7 7 0 1 0 11.1 11.1Z"/></svg></button>
@@ -274,11 +275,68 @@ function toast(msg) {
   setTimeout(() => { t.classList.remove("visivel"); t.hidden = true; }, 2600);
 }
 
+// ---- fila offline / sincronização (GLM planejou, DeepSeek gerou) ----
+const FILA_KEY='brownies_fila_sync',CACHE_KEY='brownies_cache_lista';
+let filaOps=[];try{const v=JSON.parse(localStorage.getItem(FILA_KEY));filaOps=Array.isArray(v)?v:[]}catch(e){filaOps=[]}
+let sincronizando=false,retryTimer=null,backoffMs=5000;
+let filaAutenticado=false;
+function filaLiberarSync(){filaAutenticado=true;tentarSincronizar()}
+function novoId(){return globalThis.crypto&&globalThis.crypto.randomUUID?globalThis.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0,v=c==='x'?r:(r&3|8);return v.toString(16)})}
+function filaSalvar(){try{localStorage.setItem(FILA_KEY,JSON.stringify(filaOps))}catch(e){}filaBadge()}
+function filaBadge(){const el=typeof document!=='undefined'?document.getElementById('fila-status'):null;if(!el)return;const n=filaOps.length,online=navigator.onLine;if(!online){el.textContent='offline';el.hidden=false}else if(n){el.textContent=`${n} pendente(s)`;el.hidden=false}else{el.textContent='';el.hidden=true}el.onclick=()=>{if(typeof globalThis.tentarSincronizar==='function')globalThis.tentarSincronizar()}}
+function ehErroDeRede(e){const s=e&&e.status;return !s||s>=500||s===429||s===401||s===403||/fetch|network/i.test((e&&e.message)||'')}
+function filaEnfileirar(op){if((op.rows&&op.rows.length===1)||op.kind==='delete'){const i=filaOps.findIndex(o=>o.id===op.id&&o.rows&&o.rows.length===1);if(i>=0){const ex=filaOps[i];if(op.kind==='upsert'&&ex.kind==='upsert'){ex.rows=op.rows;filaSalvar();return}if(op.kind==='delete'&&ex.kind==='upsert'&&ex.tentativas===0){filaOps.splice(i,1);filaSalvar();return}}}filaOps.push(op);filaSalvar()}
+filaBadge();
+async function executarOp(op){
+ try{
+  const q=op.kind==='delete'?db.from('vendas_brownies').delete().eq('id',op.id):db.from('vendas_brownies').upsert(op.rows,{onConflict:'id'});
+  const {error}=await q;return error||null
+ }catch(e){return e}
+}
+function idsOp(op){const a=[];if(op&&op.id!=null)a.push(op.id);if(op&&op.rows)for(const r of op.rows)if(r&&r.id!=null)a.push(r.id);return a}
+function conflita(op){const a=idsOp(op);return filaOps.some(p=>{const b=idsOp(p);return a.some(id=>b.includes(id))})}
+async function filaGravar(op){
+ if(navigator.onLine===false||conflita(op)){filaEnfileirar(op);return{pendente:true}}
+ const erro=await executarOp(op);if(!erro)return{pendente:false};
+ if(ehErroDeRede(erro)){op.tentativas=(op.tentativas||0)+1;filaEnfileirar(op);agendarRetry();return{pendente:true}}
+ return{erro}
+}
+function agendarRetry(){
+ clearTimeout(retryTimer);
+ retryTimer=setTimeout(tentarSincronizar,backoffMs+Math.floor(Math.random()*1000));
+ backoffMs=Math.min(backoffMs*2,60000);
+}
+async function tentarSincronizar(){
+ if(!filaAutenticado||sincronizando)return;
+ if(navigator.onLine===false||!filaOps.length){filaBadge();return}
+ sincronizando=true;clearTimeout(retryTimer);const tinha=filaOps.length>0;
+ try{
+  while(filaOps.length){
+   const op=filaOps[0],erro=await executarOp(op);
+   if(!erro){filaOps.shift();filaSalvar();filaBadge();continue}
+   if(ehErroDeRede(erro)){op.tentativas=(op.tentativas||0)+1;filaSalvar();agendarRetry();break}
+   filaOps.shift();filaSalvar();filaBadge();toast('Um lançamento pendente foi recusado: '+(erro.message||erro));
+  }
+ }finally{sincronizando=false;filaBadge();if(tinha&&!filaOps.length){backoffMs=5000;carregar()}}
+}
+function aplicarPendencias(lista){
+ const out=(lista||[]).map(x=>({...x}));
+ for(const op of filaOps){
+  const tipo=op.kind;
+  if(tipo==='delete'){const i=out.findIndex(x=>x.id===op.id);if(i>=0)out.splice(i,1)}
+  else if(op.rows)for(const row of op.rows){const r={...row,_pendente:true};const i=out.findIndex(x=>x.id===r.id);if(i>=0)out[i]=r;else out.unshift(r)}
+ }
+ return out;
+}
+window.addEventListener('online',tentarSincronizar);
+tentarSincronizar();
+
 function mostrarApp(email) {
   document.body.dataset.auth = "unlocked";
   $("auth-overlay").hidden = true;
   $("btn-logout").hidden = false;
   if (email) { $("auth-user").textContent = email; $("auth-user").hidden = false; }
+  filaLiberarSync();
   carregar();
 }
 function mostrarLogin() {
@@ -305,9 +363,21 @@ async function carregar() {
   const { data, error } = await db.from("vendas_brownies")
     .select("*").order("data", { ascending: false }).order("created_at", { ascending: false });
   const aviso = $("aviso");
-  if (error) { aviso.textContent = "Erro ao carregar: " + error.message; aviso.hidden = false; return; }
+  if (error) {
+    let cache = null;
+    try { cache = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) {}
+    if (Array.isArray(cache)) {
+      lancamentos = aplicarPendencias(cache);
+      aviso.textContent = "Sem conexão: mostrando os dados salvos neste aparelho.";
+      aviso.hidden = false;
+      renderizar();
+      return;
+    }
+    aviso.textContent = "Erro ao carregar: " + error.message; aviso.hidden = false; return;
+  }
   aviso.hidden = true;
-  lancamentos = data;
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+  lancamentos = aplicarPendencias(data);
   renderizar();
 }
 
@@ -390,7 +460,7 @@ function renderizarLista() {
   $("contador").textContent = visiveis.length;
   $("lista").innerHTML = visiveis.length ? visiveis.map(v => {
     const [ano, mes, dia] = v.data.split("-");
-    const det = [v.categoria, v.conta, v.brownies ? `${v.brownies} brownies` : ""]
+    const det = [v.categoria, v.conta, v.brownies ? `${v.brownies} brownies` : "", v._pendente ? "pendente" : ""]
       .filter(Boolean).join(" · ");
     return `<div class="lanc">
       <div class="lanc-data"><span>${dia}/${mes}</span><span class="lanc-num">${ano}</span></div>
@@ -442,9 +512,9 @@ $("modal-acoes").addEventListener("click", async ev => {
     $("modal").showModal();
   } else if (alvo === "excluir") {
     if (!confirm(`Excluir "${v.descricao || v.categoria || "este lançamento"}"?`)) return;
-    const { error } = await db.from("vendas_brownies").delete().eq("id", v.id);
-    if (error) { toast("Erro ao excluir: " + error.message); return; }
-    toast("Lançamento excluído"); carregar();
+    const r = await filaGravar({ kind: "delete", id: v.id, tentativas: 0 });
+    if (r.erro) { toast("Erro ao excluir: " + r.erro.message); return; }
+    toast(r.pendente ? "Exclusão pendente de sincronização" : "Lançamento excluído"); carregar();
   }
 });
 
@@ -501,14 +571,13 @@ $("form-lancamento").onsubmit = async e => {
     conta: $("f-conta").value,
     valor: numero($("f-valor").value)
   };
-  const { error } = editandoId
-    ? await db.from("vendas_brownies").update(dados).eq("id", editandoId)
-    : await db.from("vendas_brownies").insert(dados);
+  dados.id = editandoId || novoId();
+  const r = await filaGravar({ kind: "upsert", id: dados.id, rows: [dados], tentativas: 0 });
   $("btn-salvar").disabled = false;
-  if (error) { msg.textContent = "Erro ao salvar: " + error.message; msg.hidden = false; return; }
+  if (r.erro) { msg.textContent = "Erro ao salvar: " + r.erro.message; msg.hidden = false; return; }
   $("modal").close();
   $("f-descricao").value = ""; $("f-valor").value = "";
-  toast(editandoId ? "Lançamento atualizado 🍫" : "Lançamento salvo 🍫");
+  toast(r.pendente ? "Salvo neste aparelho, sincroniza quando voltar a internet 🍫" : (editandoId ? "Lançamento atualizado 🍫" : "Lançamento salvo 🍫"));
   editandoId = null;
   carregar();
 };
@@ -598,10 +667,11 @@ $("cha-lancar").onclick = async () => {
   if (c.receitaFis > 0) itens.push({ data, tipo: "entrada", descricao: `Venda de ${produto} (arrecadação${quem})`, categoria: "Vendas", conta: "Físico", valor: c.receitaFis, brownies: c.tipo === "brownie" && c.receitaPix <= 0 ? c.vendidos : null });
   if (c.dizimo > 0) itens.push({ data, tipo: "saida", descricao: `Dízimo (venda de ${produto}${quem})`, categoria: "Dízimo", conta: "Digital", valor: c.dizimo, brownies: null });
   if (!itens.length) { toast("Nada a lançar."); return; }
+  itens.forEach(it => { it.id = novoId(); });
   $("cha-lancar").disabled = true;
-  const { error } = await db.from("vendas_brownies").insert(itens);
-  if (error) { $("cha-lancar").disabled = false; toast("Erro ao lançar: " + error.message); return; }
-  toast(itens.length + " lançamento(s) gravados!");
+  const r = await filaGravar({ kind: "upsert", id: itens[0].id, rows: itens, tentativas: 0 });
+  if (r.erro) { $("cha-lancar").disabled = false; toast("Erro ao lançar: " + r.erro.message); return; }
+  toast(r.pendente ? "Arrecadação salva neste aparelho, sincroniza quando voltar a internet" : itens.length + " lançamento(s) gravados!");
   $("cha-lancar").hidden = true;
   $("cha-resumo").hidden = true;
   ["cha-nome","cha-levou-3d","cha-levou-2d","cha-levou-ab","cha-voltou-3d","cha-voltou-2d","cha-voltou-ab",
