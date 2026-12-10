@@ -1,66 +1,77 @@
-# Plano — melhorias do app brownie
+# Plano melhorias app brownie
 
-Plano do GLM-5.3 (cérebro) executado pelo DeepSeek V4.1 Flash (worker),
-orquestrado pelo Muse. App: PWA no GitHub Pages
-(miroyong.github.io/brownies-meta), JS puro, Supabase `vendas_brownies`.
+Atualização 2026-12-10 (decisão GLM).
 
-## Fases
+Stack/decisão: GLM cérebro; DeepSeek worker; Muse orquestra. PWA em GitHub Pages: miroyong.github.io/brownies-meta; JS puro; Supabase tabela vendas_brownies.
 
-### Fase 0 — Preparação
-- Backup da tabela, baseline de performance, estrutura de arquivos.
+## Fases concluídas
 
-### Fase 1 — Offline + fila de sincronização ✅ (v7, commit 86b6009)
-- Fila persistente, uuid gerado no cliente, upsert idempotente
-  (`onConflict: id`), badge de pendentes, chip "pendente" na lista.
-- Compactação criar+editar / criar+excluir; envio ambíguo mantém o delete.
-- Sync só após login; 401/403 mantém a fila. Sem mudança de schema.
+- Fase0 preparação: backup/baseline/estrutura.
+- Fase1 offline+fila ✅ v7 86b6009: uuid, upsert idempotente, badge/chip pendente, compactação, sync pós-login, 401/403 mantém fila, sem schema.
+- Fase2 paginação/busca/filtros ✅ v8 84ef52c: 20, Carregar mais, X de Y, busca sem acento, filtros combináveis, totais completos.
+- Saldo fixo ✅ v9 9d7a16a: sticky hysteresis 70/160.
+- Fase3 UI ✅ v10 48cad75: chips, mark escape, swipe edita/exclui com confirmação, menu ⋯, atalhos Entrada/Saída (removidos na v11).
+- Fase4 Performance ✅ v11 f1ae29f: app.js extraído, index 44,9→12,2KB; module/preconnect; SW HTML rede-primeiro prazo 4s fallback offline; assets ?v= cache-primeiro revalidação; SDK pré-cacheado; testado offline com servidor desligado zero erro; imagens async/lazy; minificação descartada de propósito (build travaria edição no GitHub); ao publicar subir ?v= e VERSAO/SHELL; atalhos rápidos removidos.
 
-### Fase 2 — Paginação + busca + filtros ✅ (v8, commit 84ef52c)
-- Lista paginada (20 por vez, "Carregar mais", contador "X de Y").
-- Busca sem acento/caixa com debounce; filtros combináveis
-  tipo + conta + categoria.
-- Totais/dashboard sobre o conjunto completo.
+## Fase5 proposta (pendente aprovação Manuel)
 
-### Saldo fixo Digital/Físico ✅ (v9, commit 9d7a16a)
-- Card sticky compactando ao rolar, Digital/Físico sempre visíveis,
-  hysteresis 70/160.
+Confiabilidade PWA/sessão:
+- Update forçado SW: skipWaiting + controllerchange; reload 1x só se já havia controller; flag em sessionStorage.
+- Revalidar sessão/nível ao voltar online/visível; fail-closed.
+- Contexto: lição contabilidade v87 botão admin sumiu por SW/cache antigo + offline forçando membro; HTML rede-primeiro reduz urgência, mas pré-cache só atualiza com novo SW ativo.
 
-### Fase 3 — UI ✅ (v10, commit 48cad75)
-- Chips de filtro tocáveis (tipo, conta, categoria).
-- Destaque do termo buscado com `<mark>` e escape de HTML.
-- Swipe direita edita, esquerda exclui com confirmação; menu ⋯ mantido.
-- Atalhos rápidos ＋ Entrada (Brownies) e － Saída (Ingredientes).
+## Fase6 proposta (pendente aprovação)
 
-### Fase 4 — Performance ✅ (v11)
-- `app.js` extraído do HTML: `index.html` 44,9 KB → 12,2 KB; JS com cache próprio.
-- `type="module"` (defer implícito), `preconnect` para jsdelivr e Supabase.
-- Service worker v11: HTML rede-primeiro com prazo de 4 s (cache só como
-  fallback offline), assets `?v=` cache-primeiro com revalidação em segundo
-  plano, SDK do Supabase pré-cacheado para abrir offline.
-- Testado offline de verdade: página + `app.js` + SDK abrem com o servidor
-  desligado, zero erro de console.
-- Imagens com `decoding="async"` / `loading="lazy"`.
-- Minificação não aplicada de propósito: 64 KB crus ≈ 16 KB gzip, o ganho
-  real era separar o JS do HTML e cachear assets por versão. Minificar
-  exigiria passo de build e travaria a edição direta no GitHub.
-- Ao publicar mudança em `app.js`/`style.css`: subir `?v=` no `index.html`
-  e `VERSAO` + `SHELL` no `service-worker.js`.
+Auditoria admin-only igual contabilidade v86/v87:
+- Tabela auditoria + trigger; nível admin/membro; UI/API 403/RLS.
+- Incluir vendas_brownies, hoje fora do trigger.
+- Executar depois da Fase5.
 
-## Riscos (GitHub Pages + Supabase)
-- Cache do Pages (~10 min) atrasa deploy novo.
-- Idempotência exige constraint UNIQUE antes de publicar JS que usa fila.
-- RLS deve ser testada com usuário real.
-- Supabase free tier pode pausar projeto inativo; fila local aguenta,
-  mas erro de sync precisa ficar visível.
+## Validações pendentes
 
-## Testes por fase
-- Offline: criar → recarregar persiste → online sincroniza uma única
-  linha; forçar sync 2x sem duplicar.
-- Lista: seed grande, paginação/filtros/busca, pendente visível.
-- UI: swipe em aparelho real, busca com `<script>` escapado,
-  saldo fixo sem "pulo".
-- Performance: Lighthouse antes/depois.
+Checklist: item | build | aparelho | data | resultado
 
-## Critério de aceite geral
-App 100% usável offline, zero duplicatas ao reconectar, lista fluida
-no celular com muitos registros.
+- Swipe em aparelho real | v10/v11 | aparelho real | — | pendente
+- Landscape após orientation:any | — | aparelho real | — | sem reteste confirmado
+- Futuro botão admin pós-update SW | Fase5 | aparelho real | — | pendente
+
+## Riscos
+
+Base:
+- Cache GitHub Pages ~10min.
+- UNIQUE e idempotência.
+- RLS testar com usuário real.
+- Supabase free pausa/erro; sync visível.
+
+Novos:
+- Trigger vendas_brownies: RLS/recursão/latência.
+- Reload loop/perda de digitação: testar formulário aberto offline→online.
+- Fail-closed travar admin em rede instável: testar modo avião/online/visibilitychange/sessão expirada.
+- Passe único em aparelho real: swipe+landscape+admin.
+
+## Testes
+
+Base:
+- Offline 1 linha, sync 2x.
+- Seed grande.
+- Swipe aparelho real; busca por script; saldo.
+- Lighthouse.
+
+Novos:
+- Update SW sem limpar cache manual.
+- Admin vê auditoria após update; não-admin sem acesso.
+- Formulário aberto offline→online sem perda/reload loop.
+- Fail-closed em modo avião/online/visibilitychange/sessão expirada.
+- Passe único real: swipe+landscape+admin.
+
+## Aceite
+
+Base:
+- Offline 100%.
+- Zero duplicatas.
+- Lista fluida.
+
+Novo:
+- Admin vê auditoria após update.
+- Não-admin sem acesso.
+- Update sem limpar cache manual.
