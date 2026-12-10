@@ -13,7 +13,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest?v=2">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-auth="locked">
@@ -604,6 +604,53 @@ document.querySelectorAll(".viz-btn").forEach(b => b.onclick = () => {
   $("btn-novo-fab").hidden = cha;
   if (cha && !$("cha-data").value) $("cha-data").value = new Date().toISOString().slice(0, 10);
 });
+
+// ---- saldo fixo Digital/Físico (sticky + compacto ao rolar) ----
+(function saldoFixo() {
+  let ticking = false;
+
+  function update() {
+    ticking = false;
+
+    const financeiro = $('financeiro');
+    if (financeiro && (financeiro.hidden || financeiro.offsetParent === null)) return;
+
+    const card = $('saldo-card');
+    if (!card) return;
+
+    const y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    const stuck = card.getBoundingClientRect().top <= 9;
+    const compacto = card.classList.contains('compacto');
+
+    if (compacto) {
+      if (y < 70 || !stuck) card.classList.remove('compacto');
+    } else if (stuck && y > 160) {
+      card.classList.add('compacto');
+    }
+  }
+
+  function schedule() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(update);
+  }
+
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+
+  document.addEventListener('click', function (e) {
+    const target = e.target;
+    const btn = target && target.closest ? target.closest('.viz-btn') : null;
+    if (btn) requestAnimationFrame(schedule);
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', schedule, { once: true });
+  } else {
+    schedule();
+  }
+  window.addEventListener('load', schedule, { once: true });
+})();
 
 // ---- arrecadação (1:1 contabilidade) ----
 const CHA_CUSTOS = { "3d": 5, "2d": 2.5, "ab": 1 };
