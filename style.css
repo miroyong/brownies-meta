@@ -279,3 +279,28 @@ button:focus-visible{outline:2px solid var(--caramel);outline-offset:2px}
     transition: none;
   }
 }
+
+
+/* Fase 3 UI: chips de filtro, destaque, swipe, atalhos (DeepSeek gerou) */
+.filtros{grid-template-columns:1fr}
+.filtros select{display:none}
+.chips-linha{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:8px 2px 2px;max-width:100%}
+.chips-linha::-webkit-scrollbar{display:none}
+.filtro-chip{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer}
+.filtro-chip:active{transform:scale(.97)}
+.filtro-chip.ativo{background:linear-gradient(135deg,var(--caramel),#c96f14);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(224,138,46,.4)}
+mark.busca-destaque{background:rgba(245,180,90,.55);color:inherit;border-radius:3px;padding:0 1px}
+.lanc{position:relative;overflow:hidden;touch-action:pan-y;padding:0;border-top:0}
+.lanc+.lanc{border-top:1px dashed var(--line)}
+.lanc-acao{position:absolute;top:0;bottom:0;width:96px;display:flex;align-items:center;font-weight:800;font-size:14px;color:#fff;user-select:none}
+.lanc-acao-editar{left:0;justify-content:flex-start;padding-left:18px;background:var(--green)}
+.lanc-acao-excluir{right:0;justify-content:flex-end;padding-right:18px;background:var(--red)}
+.lanc-conteudo{position:relative;z-index:1;display:flex;align-items:center;gap:12px;padding:13px 2px;background:var(--card);transition:transform .22s cubic-bezier(.22,.61,.36,1);-webkit-user-select:none;-webkit-touch-callout:none}
+.lanc.deslizando .lanc-conteudo{transition:none}
+.lanc-mais{min-width:44px;min-height:44px}
+.atalhos-fab{position:fixed;right:22px;bottom:102px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.atalho-rapido{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:var(--shadow);cursor:pointer}
+.atalho-rapido:active{transform:scale(.96)}
+.atalho-rapido[data-atalho="entrada"]{color:var(--green)}
+.atalho-rapido[data-atalho="saida"]{color:var(--red)}
+@media (prefers-reduced-motion:reduce){.lanc-conteudo{transition:none}}

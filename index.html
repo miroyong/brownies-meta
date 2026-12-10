@@ -13,7 +13,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest?v=2">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-auth="locked">
@@ -178,6 +178,9 @@
       <select id="filtro-categoria"><option value="">Todas as categorias</option></select>
       <input id="filtro-busca" type="search" placeholder="Buscar…" aria-label="Buscar lançamentos">
     </div>
+    <div class="chips-linha" id="chips-filtro-tipo" role="group" aria-label="Filtrar por tipo"></div>
+    <div class="chips-linha" id="chips-filtro-conta" role="group" aria-label="Filtrar por conta"></div>
+    <div class="chips-linha" id="chips-filtro-categoria" role="group" aria-label="Filtrar por categoria"></div>
   </section>
 
   <section class="cartao grafico" id="grafico-section">
@@ -194,6 +197,10 @@
 </main>
 
 <button class="fab" id="btn-novo-fab" type="button" title="Novo lançamento" aria-label="Novo lançamento">＋</button>
+<div class="atalhos-fab" id="atalhos-rapidos">
+  <button type="button" class="atalho-rapido" data-atalho="entrada">＋ Entrada</button>
+  <button type="button" class="atalho-rapido" data-atalho="saida">－ Saída</button>
+</div>
 
 <dialog id="modal">
   <form id="form-lancamento" novalidate>
@@ -259,6 +266,7 @@ let lancamentos = [];
 let tipoAtual = "entrada";
 let editandoId = null;
 let acoesId = null;
+let categoriasFiltro = [];
 
 function aplicarTema(t) {
   document.documentElement.dataset.tema = t;
@@ -434,6 +442,7 @@ function renderizar() {
   filtroCat.innerHTML = `<option value="">Todas as categorias</option>` +
     nomesCats.map(c => `<option value="${c}">${c}</option>`).join("");
   filtroCat.value = selecionada;
+  categoriasFiltro = nomesCats;
   $("dl-categorias").innerHTML = nomesCats.map(c => `<option value="${c}">`).join("");
   $("chips-categoria").innerHTML = nomesCats.map(c =>
     `<button type="button" class="chip-rapido" data-categoria="${c}">${c}</button>`).join("");
@@ -463,17 +472,23 @@ function filtrarLancamentos() {
 }
 function itemHTML(v) {
   const [ano, mes, dia] = String(v.data).split("-");
+  const termo = $("filtro-busca").value;
   const det = [v.categoria, v.conta, v.brownies ? v.brownies + " brownies" : "", v._pendente ? "pendente" : ""]
-    .filter(Boolean).map(esc).join(" · ");
-  return `<div class="lanc">
+    .filter(Boolean).map(x => destacarBusca(x, termo)).join(" · ");
+  return `<div class="lanc" data-id="${esc(v.id)}">
+    <div class="lanc-acao lanc-acao-editar" aria-hidden="true">Editar</div>
+    <div class="lanc-acao lanc-acao-excluir" aria-hidden="true">Excluir</div>
+    <div class="lanc-conteudo">
     <div class="lanc-data"><span>${dia}/${mes}</span><span class="lanc-num">${ano}</span></div>
-    <div class="lanc-info"><span class="lanc-desc">${esc(v.descricao || v.categoria || "Lançamento")}</span>
+    <div class="lanc-info"><span class="lanc-desc">${destacarBusca(v.descricao || v.categoria || "Lançamento", termo)}</span>
     <span class="lanc-det">${det}</span></div>
     <div class="lanc-valor ${v.tipo}">${v.tipo === "entrada" ? "+" : "−"} ${fmt(v.valor)}</div>
     <button type="button" class="lanc-mais" data-id="${esc(v.id)}" title="Ações" aria-label="Ações do lançamento">⋯</button>
+    </div>
   </div>`;
 }
 function renderizarLista() {
+  renderChipsFiltro(categoriasFiltro);
   const assinatura = [$("filtro-tipo").value, $("filtro-conta").value,
     $("filtro-categoria").value, $("filtro-busca").value, lancamentos.length].join("|");
   if (assinatura !== assinaturaLista) { assinaturaLista = assinatura; paginaAtual = 1; }
@@ -499,35 +514,40 @@ function abrirAcoes(id) {
     (v.categoria ? ` · ${v.categoria}` : "") + ` · ${v.conta}`;
   $("modal-acoes").showModal();
 }
+function editarLancamento(id) {
+  const v = lancamentos.find(x => String(x.id) === String(id));
+  if (!v) return;
+  editandoId = v.id;
+  $("modal-titulo").textContent = "Editar lançamento";
+  tipoAtual = v.tipo;
+  document.querySelectorAll(".tipo-btn").forEach(x =>
+    x.classList.toggle("ativo", x.dataset.tipo === tipoAtual));
+  $("f-data").value = v.data;
+  $("f-descricao").value = v.descricao || "";
+  $("f-categoria").value = v.categoria || "";
+  document.querySelectorAll("[data-categoria]").forEach(x =>
+    x.classList.toggle("ativo", x.dataset.categoria === v.categoria));
+  $("f-conta").value = v.conta;
+  document.querySelectorAll("[data-conta]").forEach(x =>
+    x.classList.toggle("ativo", x.dataset.conta === v.conta));
+  $("f-valor").value = Number(v.valor).toFixed(2).replace(".", ",");
+  $("modal").showModal();
+}
+async function excluirLancamento(id) {
+  const v = lancamentos.find(x => String(x.id) === String(id));
+  if (!v) return;
+  if (!confirm(`Excluir "${v.descricao || v.categoria || "este lançamento"}"?`)) return;
+  const r = await filaGravar({ kind: "delete", id: v.id, tentativas: 0 });
+  if (r.erro) { toast("Erro ao excluir: " + r.erro.message); return; }
+  toast(r.pendente ? "Exclusão pendente de sincronização" : "Lançamento excluído"); carregar();
+}
 $("modal-acoes").addEventListener("click", async ev => {
   const b = ev.target.closest ? ev.target.closest("[data-acao]") : null;
   const alvo = b ? b.dataset.acao : (ev.target === $("modal-acoes") ? "cancelar" : "");
   if (!alvo) return;
   $("modal-acoes").close();
-  const v = lancamentos.find(x => String(x.id) === String(acoesId));
-  if (!v) return;
-  if (alvo === "editar") {
-    editandoId = v.id;
-    $("modal-titulo").textContent = "Editar lançamento";
-    tipoAtual = v.tipo;
-    document.querySelectorAll(".tipo-btn").forEach(x =>
-      x.classList.toggle("ativo", x.dataset.tipo === tipoAtual));
-    $("f-data").value = v.data;
-    $("f-descricao").value = v.descricao || "";
-    $("f-categoria").value = v.categoria || "";
-    document.querySelectorAll("[data-categoria]").forEach(x =>
-      x.classList.toggle("ativo", x.dataset.categoria === v.categoria));
-    $("f-conta").value = v.conta;
-    document.querySelectorAll("[data-conta]").forEach(x =>
-      x.classList.toggle("ativo", x.dataset.conta === v.conta));
-    $("f-valor").value = Number(v.valor).toFixed(2).replace(".", ",");
-    $("modal").showModal();
-  } else if (alvo === "excluir") {
-    if (!confirm(`Excluir "${v.descricao || v.categoria || "este lançamento"}"?`)) return;
-    const r = await filaGravar({ kind: "delete", id: v.id, tentativas: 0 });
-    if (r.erro) { toast("Erro ao excluir: " + r.erro.message); return; }
-    toast(r.pendente ? "Exclusão pendente de sincronização" : "Lançamento excluído"); carregar();
-  }
+  if (alvo === "editar") editarLancamento(acoesId);
+  else if (alvo === "excluir") excluirLancamento(acoesId);
 });
 
 ["filtro-tipo", "filtro-conta", "filtro-categoria"].forEach(id => $(id).onchange = renderizarLista);
@@ -564,12 +584,7 @@ document.querySelectorAll(".tipo-btn").forEach(b => b.onclick = () => {
     x.classList.toggle("ativo", x === b));
 });
 
-$("btn-novo-fab").onclick = () => {
-  editandoId = null;
-  $("modal-titulo").textContent = "Novo lançamento";
-  $("f-data").value = new Date().toISOString().slice(0, 10);
-  $("modal").showModal();
-};
+$("btn-novo-fab").onclick = () => abrirNovoLancamento({});
 $("btn-cancelar").onclick = () => $("modal").close();
 
 $("form-lancamento").onsubmit = async e => {
@@ -585,6 +600,7 @@ $("form-lancamento").onsubmit = async e => {
     valor: numero($("f-valor").value)
   };
   dados.id = editandoId || novoId();
+  try { localStorage.setItem("brownies_ultima_conta", dados.conta); localStorage.setItem("brownies_ultimo_tipo", dados.tipo); } catch (e) {}
   const r = await filaGravar({ kind: "upsert", id: dados.id, rows: [dados], tentativas: 0 });
   $("btn-salvar").disabled = false;
   if (r.erro) { msg.textContent = "Erro ao salvar: " + r.erro.message; msg.hidden = false; return; }
@@ -602,6 +618,7 @@ document.querySelectorAll(".viz-btn").forEach(b => b.onclick = () => {
   $("chaveiros-section").hidden = !cha;
   $("financeiro").hidden = cha;
   $("btn-novo-fab").hidden = cha;
+  $("atalhos-rapidos").hidden = cha;
   if (cha && !$("cha-data").value) $("cha-data").value = new Date().toISOString().slice(0, 10);
 });
 
@@ -742,6 +759,167 @@ $("cha-lancar").onclick = async () => {
   carregar();
   document.querySelector('[data-viz="fin"]').click();
 };
+
+
+// ---- Fase 3 UI: chips, destaque, swipe, atalhos (GLM decidiu, DeepSeek gerou) ----
+function normalizarBusca(s) {
+  return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+function destacarBusca(texto, termo) {
+  const original = String(texto ?? '');
+  const termoLimpo = String(termo ?? '').trim();
+  if (!termoLimpo) return esc(original);
+  const termoNorm = normalizarBusca(termoLimpo);
+  if (!termoNorm) return esc(original);
+  const normChars = [], mapStart = [], mapEnd = [];
+  let idx = 0;
+  while (idx < original.length) {
+    const cp = original.codePointAt(idx);
+    const ch = String.fromCodePoint(cp);
+    let cluster = ch;
+    const clusterStart = idx;
+    idx += ch.length;
+    while (idx < original.length) {
+      const nextCh = String.fromCodePoint(original.codePointAt(idx));
+      if (/[\u0300-\u036f]/.test(nextCh)) { cluster += nextCh; idx += nextCh.length; }
+      else break;
+    }
+    const clusterEnd = idx;
+    const normChunk = normalizarBusca(cluster);
+    for (let j = 0; j < normChunk.length; j++) {
+      normChars.push(normChunk[j]); mapStart.push(clusterStart); mapEnd.push(clusterEnd);
+    }
+  }
+  const normOriginal = normChars.join('');
+  let resultado = '', ultimo = 0, pos = 0;
+  while (pos <= normOriginal.length - termoNorm.length) {
+    const encontrado = normOriginal.indexOf(termoNorm, pos);
+    if (encontrado === -1) break;
+    const inicioOriginal = mapStart[encontrado];
+    const fimOriginal = mapEnd[encontrado + termoNorm.length - 1];
+    if (inicioOriginal >= ultimo) {
+      resultado += esc(original.slice(ultimo, inicioOriginal));
+      resultado += '<mark class="busca-destaque">' + esc(original.slice(inicioOriginal, fimOriginal)) + '</mark>';
+      ultimo = fimOriginal;
+    }
+    pos = encontrado + termoNorm.length;
+  }
+  resultado += esc(original.slice(ultimo));
+  return resultado;
+}
+let assinaturaChips = '';
+function renderChipsFiltro(categorias) {
+  const _novaAssinatura = [$('filtro-tipo').value, $('filtro-conta').value,
+    $('filtro-categoria').value, JSON.stringify(categorias || [])].join('|');
+  if (_novaAssinatura === assinaturaChips && $('chips-filtro-tipo').children.length) return;
+  assinaturaChips = _novaAssinatura;
+  const cats = Array.isArray(categorias) ? categorias : [];
+  const configuracoes = [
+    { container: $('chips-filtro-tipo'), select: $('filtro-tipo'), opcoes: [
+      { valor: 'todos', rotulo: 'Todos' }, { valor: 'entrada', rotulo: 'Entradas' },
+      { valor: 'saida', rotulo: 'Saídas' } ] },
+    { container: $('chips-filtro-conta'), select: $('filtro-conta'), opcoes: [
+      { valor: '', rotulo: 'Todas' }, { valor: 'Digital', rotulo: 'Digital' },
+      { valor: 'Físico', rotulo: 'Físico' } ] },
+    { container: $('chips-filtro-categoria'), select: $('filtro-categoria'),
+      opcoes: [{ valor: '', rotulo: 'Todas' }].concat(
+        cats.map(c => ({ valor: String(c), rotulo: String(c) }))) }
+  ];
+  configuracoes.forEach(({ container, select, opcoes }) => {
+    if (!container || !select) return;
+    container.innerHTML = '';
+    opcoes.forEach(({ valor, rotulo }) => {
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'filtro-chip';
+      botao.dataset.valor = valor;
+      botao.textContent = rotulo;
+      const ativo = String(select.value) === String(valor);
+      botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+      if (ativo) botao.classList.add('ativo');
+      botao.addEventListener('click', () => {
+        select.value = valor;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      container.appendChild(botao);
+    });
+  });
+}
+function ligarSwipeLancamentos() {
+  const lista = document.getElementById('lista');
+  if (!lista || lista.dataset.swipeLigado) return;
+  lista.dataset.swipeLigado = '1';
+  const LIMIAR = 64, CLAMP = 96;
+  let ativo = null;
+  lista.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    const lanc = e.target.closest('.lanc[data-id]');
+    if (!lanc || !lista.contains(lanc)) return;
+    ativo = { lanc, conteudo: lanc.querySelector('.lanc-conteudo'), id: lanc.dataset.id,
+      pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, horizontal: false };
+  });
+  lista.addEventListener('pointermove', (e) => {
+    if (!ativo || e.pointerId !== ativo.pointerId) return;
+    const mx = e.clientX - ativo.x0, my = e.clientY - ativo.y0;
+    if (!ativo.horizontal) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      if (Math.abs(my) > Math.abs(mx)) { ativo = null; return; }
+      ativo.horizontal = true;
+      ativo.lanc.classList.add('deslizando');
+      try { ativo.lanc.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    ativo.dx = Math.max(-CLAMP, Math.min(CLAMP, mx));
+    ativo.conteudo.style.transform = 'translateX(' + ativo.dx + 'px)';
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  function soltar(e) {
+    if (!ativo || e.pointerId !== ativo.pointerId) return;
+    const a = ativo; ativo = null;
+    a.lanc.classList.remove('deslizando');
+    if (a.conteudo) a.conteudo.style.transform = '';
+    if (!a.horizontal || !a.lanc.isConnected) return;
+    if (a.dx >= LIMIAR) editarLancamento(a.id);
+    else if (a.dx <= -LIMIAR) excluirLancamento(a.id);
+  }
+  lista.addEventListener('pointerup', soltar);
+  lista.addEventListener('pointercancel', soltar);
+}
+function abrirNovoLancamento(preset = {}) {
+  editandoId = null;
+  tipoAtual = preset.tipo || localStorage.getItem('brownies_ultimo_tipo') || tipoAtual || 'entrada';
+  const hoje = new Date();
+  const dataHoje = [hoje.getFullYear(), String(hoje.getMonth() + 1).padStart(2, '0'),
+    String(hoje.getDate()).padStart(2, '0')].join('-');
+  const categoria = preset.categoria || '';
+  const conta = preset.conta || localStorage.getItem('brownies_ultima_conta') || 'Físico';
+  $('f-data').value = dataHoje;
+  $('f-descricao').value = '';
+  $('f-valor').value = '';
+  $('f-categoria').value = categoria;
+  $('f-conta').value = conta;
+  $('modal-titulo').textContent = 'Novo lançamento';
+  document.querySelectorAll('.tipo-btn[data-tipo]').forEach(btn =>
+    btn.classList.toggle('ativo', btn.dataset.tipo === tipoAtual));
+  document.querySelectorAll('[data-categoria]').forEach(chip =>
+    chip.classList.toggle('ativo', chip.dataset.categoria === categoria));
+  document.querySelectorAll('[data-conta]').forEach(chip =>
+    chip.classList.toggle('ativo', chip.dataset.conta === conta));
+  $('modal').showModal();
+}
+function ligarAtalhos() {
+  document.querySelectorAll('[data-atalho]').forEach(el => {
+    el.addEventListener('click', () => {
+      const conta = localStorage.getItem('brownies_ultima_conta') || 'Físico';
+      if (el.dataset.atalho === 'entrada')
+        abrirNovoLancamento({ tipo: 'entrada', categoria: 'Brownies', conta });
+      else if (el.dataset.atalho === 'saida')
+        abrirNovoLancamento({ tipo: 'saida', categoria: 'Ingredientes', conta });
+    });
+  });
+}
+ligarSwipeLancamentos();
+ligarAtalhos();
 
 db.auth.getSession().then(({ data }) => {
   if (data.session) mostrarApp(data.session.user && data.session.user.email);
