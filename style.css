@@ -281,7 +281,7 @@ button:focus-visible{outline:2px solid var(--caramel);outline-offset:2px}
 }
 
 
-/* Fase 3 UI: chips de filtro, destaque, swipe, atalhos (DeepSeek gerou) */
+/* Fase 3 UI: chips de filtro, destaque, swipe (DeepSeek gerou) */
 .filtros{grid-template-columns:1fr}
 .filtros select{display:none}
 .chips-linha{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:8px 2px 2px;max-width:100%}
@@ -298,9 +298,4 @@ mark.busca-destaque{background:rgba(245,180,90,.55);color:inherit;border-radius:
 .lanc-conteudo{position:relative;z-index:1;display:flex;align-items:center;gap:12px;padding:13px 2px;background:var(--card);transition:transform .22s cubic-bezier(.22,.61,.36,1);-webkit-user-select:none;-webkit-touch-callout:none}
 .lanc.deslizando .lanc-conteudo{transition:none}
 .lanc-mais{min-width:44px;min-height:44px}
-.atalhos-fab{position:fixed;right:22px;bottom:102px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.atalho-rapido{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:var(--shadow);cursor:pointer}
-.atalho-rapido:active{transform:scale(.96)}
-.atalho-rapido[data-atalho="entrada"]{color:var(--green)}
-.atalho-rapido[data-atalho="saida"]{color:var(--red)}
 @media (prefers-reduced-motion:reduce){.lanc-conteudo{transition:none}}

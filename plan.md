@@ -31,10 +31,20 @@ orquestrado pelo Muse. App: PWA no GitHub Pages
 - Swipe direita edita, esquerda exclui com confirmação; menu ⋯ mantido.
 - Atalhos rápidos ＋ Entrada (Brownies) e － Saída (Ingredientes).
 
-### Fase 4 — Performance (pendente)
-- Minificação e lazy-load, por último, quando as features estabilizarem.
-- Cache: nomes de arquivo com hash/versionamento, nunca cachear o
-  `index.html`; service worker no escopo `/brownies-meta/`.
+### Fase 4 — Performance ✅ (v11)
+- `app.js` extraído do HTML: `index.html` 44,9 KB → 12,2 KB; JS com cache próprio.
+- `type="module"` (defer implícito), `preconnect` para jsdelivr e Supabase.
+- Service worker v11: HTML rede-primeiro com prazo de 4 s (cache só como
+  fallback offline), assets `?v=` cache-primeiro com revalidação em segundo
+  plano, SDK do Supabase pré-cacheado para abrir offline.
+- Testado offline de verdade: página + `app.js` + SDK abrem com o servidor
+  desligado, zero erro de console.
+- Imagens com `decoding="async"` / `loading="lazy"`.
+- Minificação não aplicada de propósito: 64 KB crus ≈ 16 KB gzip, o ganho
+  real era separar o JS do HTML e cachear assets por versão. Minificar
+  exigiria passo de build e travaria a edição direta no GitHub.
+- Ao publicar mudança em `app.js`/`style.css`: subir `?v=` no `index.html`
+  e `VERSAO` + `SHELL` no `service-worker.js`.
 
 ## Riscos (GitHub Pages + Supabase)
 - Cache do Pages (~10 min) atrasa deploy novo.
