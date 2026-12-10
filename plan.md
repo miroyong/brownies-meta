@@ -13,19 +13,8 @@ Stack/decisão: GLM cérebro; DeepSeek worker; Muse orquestra. PWA em GitHub Pag
 - Fase3 UI ✅ v10 48cad75: chips, mark escape, swipe edita/exclui com confirmação, menu ⋯, atalhos Entrada/Saída (removidos na v11).
 - Fase4 Performance ✅ v11 f1ae29f: app.js extraído, index 44,9→12,2KB; module/preconnect; SW HTML rede-primeiro prazo 4s fallback offline; assets ?v= cache-primeiro revalidação; SDK pré-cacheado; testado offline com servidor desligado zero erro; imagens async/lazy; minificação descartada de propósito (build travaria edição no GitHub); ao publicar subir ?v= e VERSAO/SHELL; atalhos rápidos removidos.
 
-## Fase5 proposta (pendente aprovação Manuel)
-
-Confiabilidade PWA/sessão:
-- Update forçado SW: skipWaiting + controllerchange; reload 1x só se já havia controller; flag em sessionStorage.
-- Revalidar sessão/nível ao voltar online/visível; fail-closed.
-- Contexto: lição contabilidade v87 botão admin sumiu por SW/cache antigo + offline forçando membro; HTML rede-primeiro reduz urgência, mas pré-cache só atualiza com novo SW ativo.
-
-## Fase6 proposta (pendente aprovação)
-
-Auditoria admin-only igual contabilidade v86/v87:
-- Tabela auditoria + trigger; nível admin/membro; UI/API 403/RLS.
-- Incluir vendas_brownies, hoje fora do trigger.
-- Executar depois da Fase5.
+- Fase5 Confiabilidade PWA/sessão ✅ v13 0673f07: register service-worker.js?v=13 + update() + SKIP_WAITING; controllerchange reload 1x (sessionStorage, só se já havia controller); revalidar sessão/nível em mostrarApp/online/visibilitychange, fail-closed (offline/erro=membro, nível nunca em localStorage).
+- Fase6 Auditoria admin-only ✅ v13 0673f07: trigger trg_auditoria em vendas_brownies (fn_auditoria existente, update sem mudança suprimido); RPC meu_nivel() security definer fail-closed; botão Auditoria + Histórico ocultos pra não-admin, modal paginado 30 filtrado tabela=vendas_brownies; RLS auditoria admin-only cobre caminho direto (simulado: admin lê, membro 0 linhas, anon negado); SQL em auditoria.sql.
 
 ## Validações pendentes
 
@@ -33,7 +22,7 @@ Checklist: item | build | aparelho | data | resultado
 
 - Swipe em aparelho real | v10/v11 | aparelho real | — | pendente
 - Landscape após orientation:any | — | aparelho real | — | sem reteste confirmado
-- Futuro botão admin pós-update SW | Fase5 | aparelho real | — | pendente
+- Botão Auditoria admin pós-update SW | v13 | aparelho real | — | pendente confirmação Manuel
 
 ## Riscos
 
